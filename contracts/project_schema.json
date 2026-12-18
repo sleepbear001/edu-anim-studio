@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edu-anim-studio.local/schemas/project_schema.json",
+  "title": "AI Teaching Animation ProjectData",
+  "description": "项目三《AI 教学动画与课程资源生成系统》全链路统一数据契约（覆盖知识解析、符号账本、分镜脚本、音画素材、伴生教学资源与评测指标）",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "topic",
+    "subject",
+    "target_audience",
+    "status",
+    "global_config",
+    "knowledge_analysis",
+    "symbol_ledger",
+    "scenes",
+    "resources"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "项目唯一标识，如 proj_grad_descent_001"
+    },
+    "topic": {
+      "type": "string",
+      "description": "用户输入的知识点或实验任务名称"
+    },
+    "subject": {
+      "type": "string",
+      "description": "学科分类，如 人工智能与机器学习 / 高等数学 / 数据结构 / 大学物理"
+    },
+    "target_audience": {
+      "type": "string",
+      "description": "受众层次，如 本科生 / 高中生 / 研究生"
+    },
+    "teaching_scenario": {
+      "type": "string",
+      "enum": ["微课讲解", "课堂导入", "实验演示", "复习巩固"],
+      "default": "微课讲解"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "planning", "rendering", "ready", "partial_failed", "failed"],
+      "description": "项目当前流水线状态"
+    },
+    "is_preset": {
+      "type": "boolean",
+      "default": false,
+      "description": "是否为答辩预置精品缓存案例"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "global_config": {
+      "type": "object",
+      "required": ["fps", "width", "height", "theme", "voice", "speech_rate"],
+      "properties": {
+        "fps": { "type": "integer", "default": 30 },
+        "width": { "type": "integer", "default": 1920 },
+        "height": { "type": "integer", "default": 1080 },
+        "theme": {
+          "type": "string",
+          "enum": ["dark_academic", "light_clean", "tech_blue"],
+          "default": "dark_academic"
+        },
+        "primary_color": { "type": "string", "default": "#38BDF8" },
+        "accent_color": { "type": "string", "default": "#F59E0B" },
+        "voice": {
+          "type": "string",
+          "default": "zh-CN-YunxiNeural",
+          "description": "Edge-TTS 音色名称"
+        },
+        "speech_rate": {
+          "type": "string",
+          "default": "+0%",
+          "description": "Edge-TTS 语速调整，如 +10%, -5%"
+        },
+        "show_subtitles": { "type": "boolean", "default": true }
+      }
+    },
+    "knowledge_analysis": {
+      "type": "object",
+      "required": ["summary", "learning_objectives", "prerequisites", "key_difficulties"],
+      "properties": {
+        "summary": { "type": "string", "description": "知识点一句话核心概括" },
+        "learning_objectives": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "拆解后的教学目标（可参照布鲁姆分类：理解、推导、应用）"
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "前置知识列表"
+        },
+        "key_difficulties": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "教学重难点与常见误区"
+        },
+        "pedagogy_strategy": {
+          "type": "string",
+          "description": "教学策略说明（分段 Segmentation / 视觉提示 Signaling / 双编码 Dual Coding）"
+        }
+      }
+    },
+    "symbol_ledger": {
+      "type": "array",
+      "description": "借鉴 LLM2Manim 的全局符号账本，强约束跨分镜的数学符号、颜色与视觉角色一致",
+      "items": {
+        "type": "object",
+        "required": ["symbol_id", "name", "latex", "meaning", "color_hex"],
+        "properties": {
+          "symbol_id": { "type": "string" },
+          "name": { "type": "string" },
+          "latex": { "type": "string", "description": "LaTeX 表达式，如 \\theta 或 \\nabla L(\\theta)" },
+          "meaning": { "type": "string" },
+          "color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "visual_role": { "type": "string", "description": "画面呈现方式，如 蓝色抛物线 / 红色切线箭头 / 黄色动点" }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "有序分镜列表，既驱动后端渲染，也直接驱动 Remotion Player 实时合成",
+      "items": {
+        "type": "object",
+        "required": [
+          "scene_id",
+          "index",
+          "title",
+          "scene_type",
+          "narration",
+          "visual_description",
+          "duration_sec",
+          "audio",
+          "visual"
+        ],
+        "properties": {
+          "scene_id": { "type": "string" },
+          "index": { "type": "integer", "minimum": 0 },
+          "title": { "type": "string" },
+          "scene_type": {
+            "type": "string",
+            "enum": ["title_card", "manim_animation", "concept_card", "summary_card"],
+            "description": "决定前端 Remotion 采用哪套组件模板，以及后端是否触发 Manim 渲染"
+          },
+          "pedagogy_phase": {
+            "type": "string",
+            "enum": ["导入", "原理剖析", "动态演示", "案例对比", "总结巩固"]
+          },
+          "narration": {
+            "type": "string",
+            "description": "教师讲解词（支持教师在工作台二次修改）"
+          },
+          "visual_description": {
+            "type": "string",
+            "description": "给 Manim 代码生成器或排版模板看的详细画面指令"
+          },
+          "symbols_used": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "本分镜引用的 symbol_ledger 中的 symbol_id 列表"
+          },
+          "duration_sec": {
+            "type": "number",
+            "minimum": 1,
+            "description": "本分镜最终播放时长（秒），优先以真实 TTS 音频时长 + 缓冲为准"
+          },
+          "audio": {
+            "type": "object",
+            "required": ["status", "duration_sec", "subtitles"],
+            "properties": {
+              "status": { "type": "string", "enum": ["pending", "ready", "failed"] },
+              "audio_url": { "type": ["string", "null"], "description": "相对或绝对 URL，如 /static/projects/.../scene_01.mp3" },
+              "duration_sec": { "type": "number", "minimum": 0 },
+              "subtitles": {
+                "type": "array",
+                "description": "分句时间戳字幕，用于 Remotion 高亮同步字幕",
+                "items": {
+                  "type": "object",
+                  "required": ["start_sec", "end_sec", "text"],
+                  "properties": {
+                    "start_sec": { "type": "number" },
+                    "end_sec": { "type": "number" },
+                    "text": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "visual": {
+            "type": "object",
+            "required": ["render_status", "fallback_used", "retry_count"],
+            "properties": {
+              "render_status": {
+                "type": "string",
+                "enum": ["pending", "rendering", "ready", "fallback_ready", "failed"]
+              },
+              "video_url": { "type": ["string", "null"], "description": "Manim 渲染出的分镜 MP4 路径" },
+              "image_url": { "type": ["string", "null"], "description": "可选：文生图或静态素材图路径" },
+              "manim_code": { "type": ["string", "null"], "description": "Manim 源码（支持教师在工作台查看与二次编辑）" },
+              "fallback_used": { "type": "boolean", "default": false, "description": "是否触发了 Manim 失败降级为图文卡片" },
+              "retry_count": { "type": "integer", "minimum": 0, "default": 0 },
+              "error_log": { "type": ["string", "null"] },
+              "template_props": {
+                "type": "object",
+                "description": "传给 Remotion 模板组件（title_card / concept_card / summary_card 或降级卡片）的结构化参数",
+                "properties": {
+                  "subtitle": { "type": "string" },
+                  "bullet_points": { "type": "array", "items": { "type": "string" } },
+                  "highlight_formula": { "type": "string" },
+                  "badge_text": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": ["knowledge_cards", "quizzes", "courseware_markdown", "export_urls"],
+      "properties": {
+        "knowledge_cards": {
+          "type": "array",
+          "description": "配套知识点卡片",
+          "items": {
+            "type": "object",
+            "required": ["card_id", "title", "tag", "content"],
+            "properties": {
+              "card_id": { "type": "string" },
+              "title": { "type": "string" },
+              "tag": { "type": "string", "description": "如 核心定义 / 关键公式 / 易错点 / 工程应用" },
+              "formula_latex": { "type": ["string", "null"] },
+              "content": { "type": "string" },
+              "key_takeaway": { "type": "string" }
+            }
+          }
+        },
+        "quizzes": {
+          "type": "array",
+          "description": "配套随堂习题（含解析）",
+          "items": {
+            "type": "object",
+            "required": ["quiz_id", "question", "question_type", "options", "answer", "explanation", "difficulty"],
+            "properties": {
+              "quiz_id": { "type": "string" },
+              "question": { "type": "string" },
+              "question_type": { "type": "string", "enum": ["single_choice", "true_false", "short_answer"] },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "answer": { "type": "string" },
+              "explanation": { "type": "string" },
+              "difficulty": { "type": "string", "enum": ["基础", "进阶", "挑战"] }
+            }
+          }
+        },
+        "courseware_markdown": {
+          "type": "string",
+          "description": "可直接导出或预览的 Markdown 课件片段"
+        },
+        "export_urls": {
+          "type": "object",
+          "properties": {
+            "full_video_mp4": { "type": ["string", "null"] },
+            "storyboard_md": { "type": ["string", "null"] },
+            "courseware_html": { "type": ["string", "null"] },
+            "package_zip": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "description": "自动采集的评测指标，方便负责人汇总实验数据与答辩展示",
+      "properties": {
+        "total_generation_sec": { "type": "number" },
+        "manim_scene_count": { "type": "integer" },
+        "manim_pass_at_1_count": { "type": "integer" },
+        "manim_final_success_count": { "type": "integer" },
+        "total_repair_retries": { "type": "integer" },
+        "fallback_count": { "type": "integer" },
+        "llm_token_total": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,351 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "proj_grad_descent_demo",
+  "topic": "梯度下降算法原理与几何直观",
+  "subject": "人工智能与机器学习",
+  "target_audience": "大学本科生",
+  "teaching_scenario": "微课讲解",
+  "status": "ready",
+  "is_preset": true,
+  "created_at": "2026-12-18T10:00:00+08:00",
+  "updated_at": "2026-12-18T10:03:20+08:00",
+  "global_config": {
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "theme": "dark_academic",
+    "primary_color": "#38BDF8",
+    "accent_color": "#F59E0B",
+    "voice": "zh-CN-YunxiNeural",
+    "speech_rate": "+0%",
+    "show_subtitles": true
+  },
+  "knowledge_analysis": {
+    "summary": "梯度下降通过沿损失函数负梯度方向按学习率迭代更新参数，使模型逐步逼近局部或全局最小值。",
+    "learning_objectives": [
+      "理解损失函数与优化目标的几何含义（把找最小误差转化为“下山”问题）",
+      "掌握一维与多维梯度下降的参数迭代公式及各符号含义",
+      "直观辨析学习率过大导致震荡发散、过小导致收敛缓慢的现象"
+    ],
+    "prerequisites": [
+      "导数与切线斜率的几何意义",
+      "偏导数与梯度向量的基本概念",
+      "二次函数与凸函数图像"
+    ],
+    "key_difficulties": [
+      "为什么必须沿“负梯度”方向而不是正梯度方向更新参数",
+      "学习率 η 对收敛速度与稳定性的非线性影响"
+    ],
+    "pedagogy_strategy": "采用分段教学（Segmentation）将概念拆解为“直觉引入→公式推导→动态迭代→学习率对比→总结巩固”5幕；通过全局符号账本实现颜色双编码（Dual Coding），并在关键步骤高亮提示（Signaling）。"
+  },
+  "symbol_ledger": [
+    {
+      "symbol_id": "sym_theta",
+      "name": "模型参数",
+      "latex": "\\theta",
+      "meaning": "待优化的模型权重参数（横轴位置）",
+      "color_hex": "#F59E0B",
+      "visual_role": "琥珀色高亮动点与横轴投影标记"
+    },
+    {
+      "symbol_id": "sym_loss",
+      "name": "损失函数",
+      "latex": "L(\\theta)",
+      "meaning": "衡量预测值与真实值误差的目标函数",
+      "color_hex": "#38BDF8",
+      "visual_role": "天蓝色平滑抛物线曲线"
+    },
+    {
+      "symbol_id": "sym_grad",
+      "name": "梯度",
+      "latex": "\\nabla L(\\theta)",
+      "meaning": "损失函数增长最快的方向（一维下即切线斜率）",
+      "color_hex": "#F43F5E",
+      "visual_role": "玫红色切线与方向箭头"
+    },
+    {
+      "symbol_id": "sym_lr",
+      "name": "学习率",
+      "latex": "\\eta",
+      "meaning": "控制每次参数更新步长的超参数",
+      "color_hex": "#10B981",
+      "visual_role": "翠绿色步长标注括号与数值标签"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": "scene_01",
+      "index": 0,
+      "title": "片头导入：蒙眼下山与优化问题",
+      "scene_type": "title_card",
+      "pedagogy_phase": "导入",
+      "narration": "想象你被蒙上双眼置身于一座山谷的半山腰，如何最快走到谷底？在机器学习中，寻找模型最小误差的过程，正是一场寻找山谷最低点的旅程，这就是经典的梯度下降算法。",
+      "visual_description": "深色学术科技风封面，居中呈现主标题《梯度下降算法原理与几何直观》，下方附带微课标签与3个学习目标要点淡入。",
+      "symbols_used": ["sym_loss"],
+      "duration_sec": 11.5,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/mock/audio/scene_01.mp3",
+        "duration_sec": 10.8,
+        "subtitles": [
+          { "start_sec": 0.0, "end_sec": 4.2, "text": "想象你被蒙上双眼置身于一座山谷的半山腰，如何最快走到谷底？" },
+          { "start_sec": 4.2, "end_sec": 8.4, "text": "在机器学习中，寻找模型最小误差的过程，正是一场寻找山谷最低点的旅程，" },
+          { "start_sec": 8.4, "end_sec": 10.8, "text": "这就是经典的梯度下降算法。" }
+        ]
+      },
+      "visual": {
+        "render_status": "ready",
+        "video_url": null,
+        "image_url": null,
+        "manim_code": null,
+        "fallback_used": false,
+        "retry_count": 0,
+        "error_log": null,
+        "template_props": {
+          "subtitle": "人工智能与机器学习 · 核心优化算法微课",
+          "badge_text": "AI 教学微课 · 5 分钟精讲",
+          "highlight_formula": "\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)",
+          "bullet_points": [
+            "理解损失函数的山谷几何直观",
+            "掌握负梯度迭代更新公式",
+            "对比不同学习率的收敛行为"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "scene_02",
+      "index": 1,
+      "title": "核心公式：为什么要沿负梯度更新？",
+      "scene_type": "manim_animation",
+      "pedagogy_phase": "原理剖析",
+      "narration": "我们用天蓝色曲线表示损失函数 L of theta。在当前参数点 theta 处，玫红色切线的斜率就是梯度。当点在谷底右侧时，斜率为正，减去正梯度让 theta 向左移动；在左侧时斜率为负，减去负梯度则向右移动。因此无论在哪一侧，负梯度始终指向下坡方向。",
+      "visual_description": "Manim 2D 坐标系绘制抛物线 L(theta)=0.5*theta^2（#38BDF8），在 theta=2.2 处放置黄色动点（#F59E0B）并画出红色切线（#F43F5E），展示更新公式 theta_{t+1} = theta_t - eta * grad，并演示左右两侧切线符号与移动方向。",
+      "symbols_used": ["sym_theta", "sym_loss", "sym_grad", "sym_lr"],
+      "duration_sec": 18.0,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/mock/audio/scene_02.mp3",
+        "duration_sec": 17.2,
+        "subtitles": [
+          { "start_sec": 0.0, "end_sec": 3.5, "text": "我们用天蓝色曲线表示损失函数 L(θ)。" },
+          { "start_sec": 3.5, "end_sec": 7.2, "text": "在当前参数点 θ 处，玫红色切线的斜率就是梯度。" },
+          { "start_sec": 7.2, "end_sec": 11.8, "text": "当点在谷底右侧时，斜率为正，减去正梯度让 θ 向左移动；" },
+          { "start_sec": 11.8, "end_sec": 15.0, "text": "在左侧时斜率为负，减去负梯度则向右移动。" },
+          { "start_sec": 15.0, "end_sec": 17.2, "text": "因此无论在哪一侧，负梯度始终指向下坡方向。" }
+        ]
+      },
+      "visual": {
+        "render_status": "ready",
+        "video_url": "/static/mock/video/scene_02.mp4",
+        "image_url": null,
+        "manim_code": "from manim import *\n\nclass Scene02GradientSign(Scene):\n    def construct(self):\n        axes = Axes(x_range=[-3.5, 3.5, 1], y_range=[0, 6, 1], x_length=9, y_length=4.8)\n        curve = axes.plot(lambda x: 0.5 * x**2, color='#38BDF8', stroke_width=4)\n        formula = MathTex(r'\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)').to_edge(UP)\n        dot = Dot(axes.c2p(2.2, 0.5 * 2.2**2), color='#F59E0B', radius=0.11)\n        tangent = axes.plot(lambda x: 2.2 * (x - 2.2) + 2.42, x_range=[1.2, 3.0], color='#F43F5E')\n        self.play(Create(axes), Create(curve), Write(formula), run_time=3)\n        self.play(FadeIn(dot), Create(tangent), run_time=3)\n        self.wait(11.2)\n",
+        "fallback_used": false,
+        "retry_count": 0,
+        "error_log": null,
+        "template_props": {
+          "subtitle": "符号与几何直觉对齐",
+          "highlight_formula": "\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)"
+        }
+      }
+    },
+    {
+      "scene_id": "scene_03",
+      "index": 2,
+      "title": "动态演示：多步迭代收敛过程",
+      "scene_type": "manim_animation",
+      "pedagogy_phase": "动态演示",
+      "narration": "现在让我们观察完整的迭代过程。初始阶段坡度较陡，梯度绝对值大，参数迈出较大的步伐快速下降；随着动点逐渐接近谷底，切线越来越平缓，步长自动变小，最终平稳收敛到最小值点附近。",
+      "visual_description": "Manim 动画演示黄色动点从 theta=2.8 出发，在学习率 eta=0.35 下连续跳跃 7 步逼近原点，每步绘制绿色虚线步长弧线并动态更新右上角实时步数与损失值面板。",
+      "symbols_used": ["sym_theta", "sym_loss", "sym_lr"],
+      "duration_sec": 15.0,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/mock/audio/scene_03.mp3",
+        "duration_sec": 14.3,
+        "subtitles": [
+          { "start_sec": 0.0, "end_sec": 3.0, "text": "现在让我们观察完整的迭代过程。" },
+          { "start_sec": 3.0, "end_sec": 7.6, "text": "初始阶段坡度较陡，梯度绝对值大，参数迈出较大的步伐快速下降；" },
+          { "start_sec": 7.6, "end_sec": 11.8, "text": "随着动点逐渐接近谷底，切线越来越平缓，步长自动变小，" },
+          { "start_sec": 11.8, "end_sec": 14.3, "text": "最终平稳收敛到最小值点附近。" }
+        ]
+      },
+      "visual": {
+        "render_status": "ready",
+        "video_url": "/static/mock/video/scene_03.mp4",
+        "image_url": null,
+        "manim_code": "from manim import *\n\nclass Scene03Iteration(Scene):\n    def construct(self):\n        axes = Axes(x_range=[-3.5, 3.5, 1], y_range=[0, 6, 1], x_length=9, y_length=4.8)\n        curve = axes.plot(lambda x: 0.5 * x**2, color='#38BDF8', stroke_width=4)\n        self.play(Create(axes), Create(curve), run_time=2)\n        theta = 2.8\n        lr = 0.35\n        dot = Dot(axes.c2p(theta, 0.5 * theta**2), color='#F59E0B', radius=0.11)\n        self.play(FadeIn(dot))\n        for _ in range(7):\n            next_theta = theta - lr * theta\n            path = Line(axes.c2p(theta, 0.5 * theta**2), axes.c2p(next_theta, 0.5 * next_theta**2), color='#10B981')\n            self.play(Create(path), dot.animate.move_to(axes.c2p(next_theta, 0.5 * next_theta**2)), run_time=1.4)\n            theta = next_theta\n        self.wait(1.5)\n",
+        "fallback_used": false,
+        "retry_count": 1,
+        "error_log": null,
+        "template_props": {
+          "subtitle": "梯度幅值自适应缩小步长"
+        }
+      }
+    },
+    {
+      "scene_id": "scene_04",
+      "index": 3,
+      "title": "关键超参数：学习率过大与过小的对比",
+      "scene_type": "concept_card",
+      "pedagogy_phase": "案例对比",
+      "narration": "学习率 eta 是梯度下降中最关键的超参数。如果学习率过小，迭代像蜗牛一样挪动，训练成本极高；如果学习率过大，步子迈得太大会直接跨过谷底，甚至在山谷两侧剧烈震荡并导致损失发散。工程中通常使用学习率衰减或 Adam 优化器来平衡速度与稳定。",
+      "visual_description": "Remotion 三栏对比概念卡片：左侧展示 η 过小（收敛极慢）、中间展示 η 适中（平稳收敛）、右侧展示 η 过大（震荡发散），配带颜色标签和工程建议。",
+      "symbols_used": ["sym_lr", "sym_loss"],
+      "duration_sec": 17.5,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/mock/audio/scene_04.mp3",
+        "duration_sec": 16.8,
+        "subtitles": [
+          { "start_sec": 0.0, "end_sec": 3.2, "text": "学习率 η 是梯度下降中最关键的超参数。" },
+          { "start_sec": 3.2, "end_sec": 7.2, "text": "如果学习率过小，迭代像蜗牛一样挪动，训练成本极高；" },
+          { "start_sec": 7.2, "end_sec": 12.6, "text": "如果学习率过大，步子迈得太大会直接跨过谷底，甚至在两侧剧烈震荡发散。" },
+          { "start_sec": 12.6, "end_sec": 16.8, "text": "工程中通常使用学习率衰减或 Adam 优化器来平衡速度与稳定。" }
+        ]
+      },
+      "visual": {
+        "render_status": "ready",
+        "video_url": null,
+        "image_url": null,
+        "manim_code": null,
+        "fallback_used": false,
+        "retry_count": 0,
+        "error_log": null,
+        "template_props": {
+          "badge_text": "超参数调优对照",
+          "subtitle": "学习率 η 对收敛轨迹的决定性影响",
+          "highlight_formula": "\\eta \\in \\{0.01,\\ 0.30,\\ 2.10\\}",
+          "bullet_points": [
+            "η 过小（如 0.01）：方向稳定，但迭代次数剧增、易卡在高原区",
+            "η 适中（如 0.30）：前快后稳，高效收敛至极小值点",
+            "η 过大（如 2.10）：越过极小值，左右震荡甚至梯度爆炸发散"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "scene_05",
+      "index": 4,
+      "title": "课堂总结与课后思考",
+      "scene_type": "summary_card",
+      "pedagogy_phase": "总结巩固",
+      "narration": "回顾今天的内容：梯度下降用负梯度指明下降方向，用学习率控制每步跨度，是深度学习反向传播参数更新的基石。请结合右侧知识点卡片与随堂习题检验掌握情况！",
+      "visual_description": "Remotion 总结收尾卡片，汇总核心公式、三大记忆口诀与延伸思考题。",
+      "symbols_used": ["sym_theta", "sym_loss", "sym_grad", "sym_lr"],
+      "duration_sec": 11.0,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/mock/audio/scene_05.mp3",
+        "duration_sec": 10.2,
+        "subtitles": [
+          { "start_sec": 0.0, "end_sec": 4.8, "text": "回顾今天的内容：梯度下降用负梯度指明下降方向，用学习率控制每步跨度，" },
+          { "start_sec": 4.8, "end_sec": 7.6, "text": "是深度学习反向传播参数更新的基石。" },
+          { "start_sec": 7.6, "end_sec": 10.2, "text": "请结合右侧知识点卡片与随堂习题检验掌握情况！" }
+        ]
+      },
+      "visual": {
+        "render_status": "ready",
+        "video_url": null,
+        "image_url": null,
+        "manim_code": null,
+        "fallback_used": false,
+        "retry_count": 0,
+        "error_log": null,
+        "template_props": {
+          "badge_text": "知识总结 · 复习巩固",
+          "subtitle": "一句话记住梯度下降：顺着最陡下坡路，步幅合适往谷底走",
+          "highlight_formula": "\\theta \\leftarrow \\theta - \\eta \\nabla L(\\theta)",
+          "bullet_points": [
+            "方向：负梯度 -∇L(θ) 保证局部最快下降",
+            "步长：学习率 η 决定收敛速度与稳定性",
+            "延伸：SGD、Momentum、Adam 均为其工程演进"
+          ]
+        }
+      }
+    }
+  ],
+  "resources": {
+    "knowledge_cards": [
+      {
+        "card_id": "card_01",
+        "title": "梯度下降核心迭代公式",
+        "tag": "关键公式",
+        "formula_latex": "\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)",
+        "content": "每次迭代计算当前参数处损失函数的梯度，乘以学习率后从原参数中减去，持续降低目标函数值。",
+        "key_takeaway": "负号决定了“下降”方向，是所有一阶优化算法的统一骨架。"
+      },
+      {
+        "card_id": "card_02",
+        "title": "学习率选择的权衡（Trade-off）",
+        "tag": "易错点",
+        "formula_latex": "0 < \\eta < \\frac{2}{L_{\\text{smooth}}}",
+        "content": "对于二次函数 L(θ)=0.5*a*θ²，只有当 0 < η < 2/a 时迭代才收敛；超过阈值 2/a 将发散。",
+        "key_takeaway": "调参时可采用 Cosine Annealing 或 Warmup + Adam 避免手工反复试错。"
+      },
+      {
+        "card_id": "card_03",
+        "title": "三种常见工程变体",
+        "tag": "工程应用",
+        "formula_latex": null,
+        "content": "批量梯度下降（BGD）全量算梯度最稳定但慢；随机梯度下降（SGD）单样本快但噪声大；小批量梯度下降（Mini-batch SGD）兼顾 GPU 并行效率与稳定性，是深度学习默认标准。",
+        "key_takeaway": "实际训练神经网络时几乎总是使用 Mini-batch + 自适应学习率优化器。"
+      }
+    ],
+    "quizzes": [
+      {
+        "quiz_id": "quiz_01",
+        "question": "在一维损失函数 L(θ) = (θ - 3)² 中，若当前参数 θ = 5，使用梯度下降更新参数，则更新后的 θ 应该朝哪个方向移动？",
+        "question_type": "single_choice",
+        "options": [
+          "A. 向右移动（θ 增大）",
+          "B. 向左移动（θ 减小）",
+          "C. 保持不变",
+          "D. 随机移动"
+        ],
+        "answer": "B",
+        "explanation": "L'(θ) = 2(θ - 3)，在 θ = 5 处梯度为 +4 > 0。沿负梯度方向更新 θ_new = 5 - 4η < 5，因此向左移动逼近最小值点 θ = 3。",
+        "difficulty": "基础"
+      },
+      {
+        "quiz_id": "quiz_02",
+        "question": "当训练过程中观察到 Loss 曲线剧烈上下震荡甚至出现 NaN（数值溢出）时，最优先排查的原因是？",
+        "question_type": "single_choice",
+        "options": [
+          "A. 学习率 η 设置过大",
+          "B. 学习率 η 设置过小",
+          "C. 训练轮数 Epoch 太少",
+          "D. 损失函数是凸函数"
+        ],
+        "answer": "A",
+        "explanation": "学习率过大会导致单步更新越过极小值并放大误差，表现为 Loss 剧烈震荡或发散为 NaN。",
+        "difficulty": "基础"
+      },
+      {
+        "quiz_id": "quiz_03",
+        "question": "对于凸函数，只要学习率足够小，梯度下降一定收敛到全局最小值；但对于深度神经网络等非凸损失面，梯度下降可能停留在局部极小值或鞍点。",
+        "question_type": "true_false",
+        "options": ["正确", "错误"],
+        "answer": "正确",
+        "explanation": "梯度下降仅依赖一阶局部梯度信息，在非凸空间中梯度为零的点可能是局部极小值或鞍点，因此常结合动量（Momentum）帮助冲出鞍点。",
+        "difficulty": "进阶"
+      }
+    ],
+    "courseware_markdown": "# 梯度下降算法原理与几何直观\n\n## 1. 教学目标\n- 理解损失函数最小化的几何直觉\n- 掌握核心更新公式：$\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)$\n- 辨析学习率对收敛行为的影响\n\n## 2. 符号约定（Symbol Ledger）\n| 符号 | 含义 | 视觉色标 |\n| :--- | :--- | :--- |\n| $\\theta$ | 模型参数 | `#F59E0B`（琥珀黄） |\n| $L(\\theta)$ | 损失函数 | `#38BDF8`（天蓝） |\n| $\\nabla L(\\theta)$ | 梯度向量 | `#F43F5E`（玫红） |\n| $\\eta$ | 学习率 | `#10B981`（翠绿） |\n\n## 3. 课堂互动与随堂检测\n1. 若当前点位于极小值右侧，梯度符号为正还是负？\n2. 当 Loss 震荡发散时，应如何调整学习率 $\\eta$？\n",
+    "export_urls": {
+      "full_video_mp4": "/static/mock/exports/grad_descent_full.mp4",
+      "storyboard_md": "/static/mock/exports/grad_descent_storyboard.md",
+      "courseware_html": "/static/mock/exports/grad_descent_courseware.html",
+      "package_zip": null
+    }
+  },
+  "metrics": {
+    "total_generation_sec": 48.6,
+    "manim_scene_count": 2,
+    "manim_pass_at_1_count": 1,
+    "manim_final_success_count": 2,
+    "total_repair_retries": 1,
+    "fallback_count": 0,
+    "llm_token_total": 6840
+  }
+}

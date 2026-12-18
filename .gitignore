@@ -1,0 +1,42 @@
+# 环境变量与密钥（绝对禁止提交！）
+.env
+.env.local
+.env.*.local
+
+# Python / 虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# Manim 临时渲染缓存（体积大）
+media/
+Tex/
+texts/
+*.log
+
+# 后端运行期动态生成的临时项目媒体（预置精品案例 presets/ 可按需保留）
+backend/storage/projects/
+backend/storage/tmp/
+
+# Node / 前端 / Remotion
+node_modules/
+frontend/dist/
+frontend/build/
+frontend/.remotion/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 原始课题 PDF（默认忽略，若使用 Private 仓库且希望上传可删除此行）
+郑州大学卓越工程师学院--大模型与算法课题设计.pdf
