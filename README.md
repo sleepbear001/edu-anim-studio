@@ -64,3 +64,28 @@ git push -u origin feat/ai-manim-engine
 ```
 
 > **安全提醒**：复制 `.env.example` 为 `.env` 并填写自己的 `LLM_API_KEY`，`.env` 已在 `.gitignore` 中排除，**切勿将真实密钥提交到仓库**。
+
+---
+
+## 四、统一后端快速启动（负责人已就绪）
+
+后端骨架已完整实现 8 个 REST API、预置案例自动加载、离线交互 HTML 课件导出，并自带可联调占位引擎（队友 1 合入真实引擎前即可直接供前端调通）：
+
+```bash
+# 1. 创建并激活虚拟环境（Windows PowerShell）
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 2. 安装依赖
+pip install -r backend/requirements.txt
+
+# 3. 启动 FastAPI 统一后端（自动重载）
+uvicorn backend.main:app --reload --port 8000
+
+# 4. 打开交互式 Swagger API 文档测试所有接口
+# 浏览器访问: http://localhost:8000/docs
+
+# 5. 运行全接口冒烟测试
+python backend/tests/test_api.py
+```
+

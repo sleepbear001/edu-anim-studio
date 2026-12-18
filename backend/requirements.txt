@@ -1,0 +1,12 @@
+# === 负责人：FastAPI 统一后端核心依赖 ===
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+httpx>=0.27.0
+
+# === 队友 1：AI 流水线 / TTS / Manim 引擎依赖（开发引擎时按需安装） ===
+openai>=1.50.0
+edge-tts>=6.1.12
+mutagen>=1.47.0
+# manim>=0.18.1  # 建议队友 1 在独立虚拟环境中按 Manim 官方文档安装（需配套 FFmpeg + MiKTeX/TinyTeX）
