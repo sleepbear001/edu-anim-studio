@@ -12,6 +12,7 @@
 | :--- | :--- | :--- |
 | [docs/01_系统设计方案与三人分工说明书.md](docs/01_系统设计方案与三人分工说明书.md) | 架构总览、三人职责边界、7天冲刺计划、评测与汇报方案 | 全员必读 |
 | [docs/02_后端API与引擎接口规范.md](docs/02_后端API与引擎接口规范.md) | 8 个 REST API 契约 + 4 个 Python 核心引擎函数签名 | 负责人 / 队友1 / 队友2 |
+| [docs/03_Git代码上传与协作操作手册.md](docs/03_Git代码上传与协作操作手册.md) | 零基础 Git 克隆、切分支、代码上传与 PR 合并手册 | 全员实操必看 |
 | [contracts/project_schema.json](contracts/project_schema.json) | 全系统唯一统一数据结构 `ProjectData`（JSON Schema） | 全员严格遵守 |
 | [contracts/mock_project.json](contracts/mock_project.json) | 《梯度下降算法原理与几何直观》完整示范数据 | 队友2 前端脱离开发基准 |
 
