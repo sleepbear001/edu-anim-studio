@@ -1,45 +1,92 @@
-"""【队友 1 模块 2】Edge-TTS 语音合成、真实时长读取与句级字幕时间戳提取。
-
-TODO (队友 1):
-1. 调用 edge_tts.Communicate(text, voice=voice, rate=rate) 生成 output_mp3_path；
-2. 利用 edge-tts 的 WordBoundary/SentenceBoundary 事件或 mutagen.mp3 读取精确音频时长；
-3. 按标点切分句子并生成对齐的 subtitles 列表，返回给 pipeline_service 驱动动画时长。
-"""
-
-from __future__ import annotations
-
+import asyncio
+import logging
+import os
 import re
-from typing import Any
+import subprocess
+from pathlib import Path
+from uuid import uuid4
+
+import edge_tts
+import imageio_ffmpeg
+from mutagen.mp3 import MP3
+
+LOG = logging.getLogger(__name__)
 
 
-async def synthesize_scene_audio(
-    text: str,
-    output_mp3_path: str,
-    voice: str = "zh-CN-YunxiNeural",
-    rate: str = "+0%",
-) -> dict[str, Any]:
-    """当前为联调占位实现：按中文语速（约 4.2 字/秒）自动估算时长并切分同步字幕。"""
-    _ = (output_mp3_path, voice, rate)
-    sentences = [s.strip() for s in re.split(r"(?<=[。！？；?!])", text) if s.strip()]
-    if not sentences:
-        sentences = [text.strip() or "（空讲解词）"]
+def _windows_voice(text, path, rate):
+    """Use installed Chinese desktop speech when the network is unavailable."""
+    script = """
+    $ErrorActionPreference='Stop'
+    Add-Type -AssemblyName System.Speech
+    $s=New-Object System.Speech.Synthesis.SpeechSynthesizer
+    $s.SelectVoiceByHints('NotSet','NotSet',0,[cultureinfo]'zh-CN')
+    $s.Rate=[int]$env:SPEECH_RATE
+    $s.SetOutputToWaveFile($env:SPEECH_FILE)
+    $s.Speak($env:SPEECH_TEXT)
+    $s.Dispose()
+    """
+    wav = path.with_suffix(".wav")
+    speed = max(-10, min(10, round(int(rate.rstrip("%")) / 10)))
+    try:
+        subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+                       env=dict(os.environ, SPEECH_TEXT=text, SPEECH_FILE=str(wav.resolve()),
+                                SPEECH_RATE=str(speed)), check=True, timeout=40, capture_output=True)
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-i", str(wav),
+                        "-y", str(path)], check=True, timeout=30)
+    finally:
+        wav.unlink(missing_ok=True)
 
-    subtitles: list[dict[str, Any]] = []
-    cursor = 0.0
-    for seg in sentences:
-        seg_dur = max(1.8, round(len(seg) / 4.2, 2))
-        subtitles.append(
-            {
-                "start_sec": round(cursor, 2),
-                "end_sec": round(cursor + seg_dur, 2),
-                "text": seg,
-            }
-        )
-        cursor += seg_dur
 
-    return {
-        "status": "ready",
-        "audio_url": None,
-        "duration_sec": round(cursor, 2),
-        "subtitles": subtitles,
-    }
+async def _edge(text, path, voice, rate):
+    cues = []
+    stream = edge_tts.Communicate(text, voice, rate=rate, boundary="SentenceBoundary")
+    with path.open("wb") as file:
+        async for part in stream.stream():
+            if part["type"] == "audio":
+                file.write(part["data"])
+            elif part["type"] == "SentenceBoundary":
+                cues.append(dict(start_sec=part["offset"] / 1e7,
+                                 end_sec=(part["offset"] + part["duration"]) / 1e7,
+                                 text=part["text"]))
+    return cues
+
+
+async def synthesize_scene_audio(text: str, output_mp3_path: str, voice: str = "zh-CN-YunxiNeural",
+                                 rate: str = "+0%") -> dict:
+    out = Path(output_mp3_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(uuid4().hex + ".mp3")
+    try:
+        if not text.strip():
+            raise ValueError("空白讲稿")
+        if os.getenv("ENGINE_LOCAL_TTS") == "1":
+            cues = []
+            await asyncio.to_thread(_windows_voice, text, tmp, rate)
+        else:
+            try:
+                cues = await asyncio.wait_for(_edge(text, tmp, voice, rate), 25)
+                MP3(tmp)
+            except Exception as exc:
+                if os.name != "nt":
+                    raise
+                LOG.warning("Edge-TTS %s，改用本机中文语音", type(exc).__name__)
+                await asyncio.to_thread(_windows_voice, text, tmp, rate)
+                cues = []
+        duration = round(MP3(tmp).info.length, 3)
+        if not cues:
+            # Offline speech lacks boundary events. Estimate using sentence length.
+            for match in re.finditer(r"[^。！？!?，,；;]+[。！？!?，,；;]*", text):
+                cues.append(dict(start_sec=duration * match.start() / len(text),
+                                 end_sec=duration * match.end() / len(text), text=match.group()))
+        for left, right in zip(cues, cues[1:]):
+            left["end_sec"] = min(left["end_sec"], right["start_sec"])
+        for cue in cues:
+            cue["end_sec"] = min(duration, cue["end_sec"])
+        tmp.replace(out)
+        return dict(status="ready", audio_url=out.as_posix(), duration_sec=duration,
+                    subtitles=[c for c in cues if c["start_sec"] < c["end_sec"]])
+    except Exception:
+        LOG.exception("无法合成分镜音频")
+        return dict(status="failed", audio_url=None, duration_sec=0., subtitles=[])
+    finally:
+        tmp.unlink(missing_ok=True)
