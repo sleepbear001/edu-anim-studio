@@ -1,0 +1,38 @@
+export function timeline(p){
+ let end=0
+ return p.scenes.map(s=>{
+  const from=end
+  end+=Math.max(1,Math.round(s.duration_sec*p.global_config.fps))
+  return {from,end,length:end-from}
+ })
+}
+export function cue(s,t){
+ return s.audio?.subtitles?.find(c=>t>=c.start_sec&&t<c.end_sec)?.text??(!s.audio?.subtitles?.length?s.narration:'')
+}
+export function correct(q,value){
+ const i=q.options?.indexOf(value)??-1
+ return value===q.answer||(i>=0&&String.fromCharCode(65+i)===q.answer)
+}
+export function patch(s){
+ return {title:s.title,narration:s.narration,visual_description:s.visual_description,
+ manim_code:s.visual.manim_code,subtitles:s.audio?.subtitles,template_props:s.visual.template_props}
+}
+export function storyboard(p){
+ return '# '+p.topic+'\n\n'+p.scenes.map((s,i)=>'## '+(i+1)+'. '+s.title+' · '+s.duration_sec+' 秒\n\n'+s.narration+'\n\n画面：'+s.visual_description).join('\n\n')
+}
+export async function api(path,method='GET',body){
+ const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(180000)})
+ const json=await r.json().catch(()=>null)
+ if(!r.ok||json?.code!==0)throw Error(json?.message||JSON.stringify(json?.detail)||'接口异常 '+r.status)
+ return json.data
+}
+export async function poll(id,notify,request=api,delay=1500){
+ for(let i=0;i<400;i++){
+  const state=await request('projects/'+id+'/status')
+  notify(state)
+  if(state.status==='failed')throw Error(state.current_stage||'生成失败')
+  if(['ready','partial_failed'].includes(state.status))return request('projects/'+id)
+  await new Promise(resolve=>setTimeout(resolve,delay))
+ }
+ throw Error('等待生成超时，项目编号 '+id)
+}

@@ -1,0 +1,29 @@
+{
+  "name": "edu-anim-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests.mjs",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.300",
+    "@remotion/player": "4.0.300",
+    "katex": "^0.16.22",
+    "react-markdown": "^9.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0",
+    "typescript": "^5.7.3",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.5.3",
+    "autoprefixer": "^10.4.21",
+    "playwright-core": "^1.55.1"
+  }
+}
