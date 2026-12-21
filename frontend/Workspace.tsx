@@ -1,5 +1,5 @@
-import React,{useEffect,useRef} from 'react'
-import {visibleScenes,stages,stageIndex} from './flow.mjs'
+import React,{useEffect,useRef,useState} from 'react'
+import {visibleScenes,stages,stageIndex,clock,formatRemaining,estimateRemaining} from './flow.mjs'
 import type {Project} from './Film'
 
 export function Brand(){
@@ -28,12 +28,31 @@ export function Thumb({scene:v,live}:{scene:Project['scenes'][number],live:boole
  v.scene_type==='title_card'?<svg viewBox="0 0 100 54">{Array.from({length:10},(_,i)=><path key={i} d={'M0 '+(30+i*2)+' Q25 '+(27+i)+' 40 '+(10+i*3)+' T100 '+(28+i*2)} fill="none" stroke="#65c4ff"/>)}</svg>:
  v.scene_type==='summary_card'?'✓  '+v.pedagogy_phase:<svg viewBox="0 0 100 54"><path d="M12 6V48H92" fill="none" stroke="white"/><path d="M13 7Q17 40 90 44" fill="none" stroke="#ffbf67" strokeWidth="2"/><path d="M13 7Q27 36 90 34" fill="none" stroke="#54caff" strokeWidth="2"/></svg>}</span>
 }
-export function Progress({percent,stage,failed,simulation,logs,topic,back}:any){
+export function Progress({percent,stage,failed,simulation,logs,topic,back,startedAt,etaSec,etaUpdatedAt}:any){
  const index=stageIndex(percent)
+ const [now,setNow]=useState(()=>Date.now())
+ useEffect(()=>{
+  if(failed||percent>=100)return
+  const id=setInterval(()=>setNow(Date.now()),1000)
+  return ()=>clearInterval(id)
+ },[failed,percent])
+ const elapsed=Math.max(0,(now-(startedAt||now))/1000)
+ const liveServerEta=typeof etaSec==='number'?Math.max(percent>=100?0:5,etaSec-Math.max(0,(now-(etaUpdatedAt||now))/1000)):null
+ const remaining=failed?0:estimateRemaining(percent,elapsed,simulation,liveServerEta)
+ const estTotal=Math.max(1,elapsed+remaining)
+ const timePct=failed?percent:percent>=100?100:Math.min(98,Math.max(percent,Math.round(elapsed/estTotal*100)))
  return <div className="progressPage"><div className="panel">
  <small>{simulation?'示例流程 · 不调用 AI 服务':'在线任务 · 后端实时状态'}</small>
  <h2>{topic}</h2><div className="row"><b>{failed?'任务未完成':stage}</b><strong>{percent}%</strong></div>
  <progress max={100} value={percent}/>
+ {!failed&&<div className="etaCard">
+  <div className="row">
+   <span>⏱ 已用时间：<b>{clock(elapsed)}</b></span>
+   <span className="etaText">⏳ 预计剩余：<b>{formatRemaining(remaining)}</b></span>
+  </div>
+  <div className="etaTrack" aria-label="预计剩余时间进度"><div className="etaFill" style={{width:timePct+'%'}}/></div>
+  <small>预计总耗时约 {Math.max(0.1,estTotal/60).toFixed(1)} 分钟 · 随每个分镜渲染耗时实时校准</small>
+ </div>}
  <div className="steps">{stages.map((label,i)=><div key={i} className={index===i?'active':index>i?'done':''}><i>{index>i?'✓':i+1}</i>{label}</div>)}</div>
  <h3>生成日志</h3><div className="logs" aria-live="polite">{logs.map((v:string,i:number)=><p key={i}>{v}</p>)}</div>
  {failed&&<><p role="alert">{failed}</p><button onClick={back}>返回创作页</button></>}

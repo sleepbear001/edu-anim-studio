@@ -40,12 +40,15 @@ function Shot(props:Props){
  const {p,s,live}=props,c=p.global_config
  const f=useCurrentFrame(),[silent,setSilent]=useState(false)
  const Template=({title_card:TitleCardScene,concept_card:ConceptCardScene,summary_card:SummaryCardScene,manim_animation:ManimVideoScene})[s.scene_type]||ConceptCardScene
- const subtitle=cue(s,f/c.fps)
+ const subtitle=cue(s,f/c.fps,26)
+ const isManim=s.scene_type==='manim_animation'&&live&&!!s.visual.video_url
+ const subSize=Math.max(20,Math.round(c.height*0.032))
+ const badgeSize=Math.max(18,Math.round(c.height*0.025))
  return <AbsoluteFill className={'shot '+c.theme} style={{'--ink':c.primary_color} as React.CSSProperties}>
- <div className="body" style={{opacity:1,transform:'translateY('+Math.max(0,14-f)+'px)'}}><Template {...props}/></div>
- <div className="badge">{s.pedagogy_phase}　/　{s.title}{silent?' · 音频不可用':''}</div>
+ <div className={'body'+(isManim?' manimBody':'')} style={{opacity:1,transform:isManim?'none':'translateY('+Math.max(0,14-f)+'px)'}}><Template {...props}/></div>
+ <div className="badge" style={{fontSize:badgeSize}}>{s.pedagogy_phase}　/　{s.title}{silent?' · 音频不可用':''}</div>
  {live&&s.audio?.audio_url&&!silent&&<Audio src={s.audio.audio_url} onError={()=>setSilent(true)}/>}
- {c.show_subtitles&&subtitle&&<div className="sub">{subtitle}</div>}
+ {c.show_subtitles&&subtitle&&<div className="sub" style={{fontSize:subSize}}>{subtitle}</div>}
  </AbsoluteFill>
 }
 export function Film({p,live}:{p:Project,live:boolean}){

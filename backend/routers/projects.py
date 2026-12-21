@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, BackgroundTasks
 
 from backend.schemas import (
+    AssistantChatRequest,
     ExportProjectRequest,
     GenerateProjectRequest,
     GlobalConfigPatch,
@@ -13,7 +14,7 @@ from backend.schemas import (
     fail,
     ok,
 )
-from backend.services import pipeline_service, storage_service
+from backend.services import assistant_service, pipeline_service, storage_service
 
 router = APIRouter(prefix="/api", tags=["EduAnim Studio API"])
 
@@ -21,6 +22,11 @@ router = APIRouter(prefix="/api", tags=["EduAnim Studio API"])
 @router.get("/health", summary="服务健康检查")
 def health_check():
     return ok({"service": "EduAnim Studio Unified Backend", "version": "1.0.0"})
+
+
+@router.post("/assistant/chat", summary="AI 教研小助手对话与一键选题推荐")
+def assistant_chat(req: AssistantChatRequest):
+    return ok(assistant_service.chat_with_assistant(req))
 
 
 @router.get("/presets", summary="1. 获取预置精品案例列表（答辩秒开）")

@@ -37,6 +37,13 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+~$*.pptx
+~$*.docx
+~$*.xlsx
+
+# 本地原始演示素材与已内嵌进 PPT 的临时转码视频
+素材/
+docs/ppt_assets/*.mp4
 
 # 原始课题 PDF（默认忽略，若使用 Private 仓库且希望上传可删除此行）
 郑州大学卓越工程师学院--大模型与算法课题设计.pdf

@@ -64,3 +64,14 @@ class SceneRerenderRequest(BaseModel):
 
 class ExportProjectRequest(BaseModel):
     format: Literal["mp4", "storyboard_md", "courseware_html", "json"] = "courseware_html"
+
+
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class AssistantChatRequest(BaseModel):
+    messages: list[AssistantMessage] = Field(..., min_length=1, max_length=20)
+    current_audience: str | None = None
+    current_subject: str | None = None

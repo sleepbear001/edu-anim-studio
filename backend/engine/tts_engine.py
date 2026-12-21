@@ -51,6 +51,36 @@ async def _edge(text, path, voice, rate):
     return cues
 
 
+def _split_long_cues(cues: list[dict], max_chars: int = 26) -> list[dict]:
+    """将过长的单句字幕按分号/逗号等标点拆为短句并按字数比例分配时间，防止底部字幕堆叠遮挡。"""
+    result: list[dict] = []
+    for cue in cues:
+        text = cue["text"].strip()
+        start, end = float(cue["start_sec"]), float(cue["end_sec"])
+        if not text or start >= end:
+            continue
+        if len(text) <= max_chars:
+            result.append(dict(start_sec=round(start, 3), end_sec=round(end, 3), text=text))
+            continue
+        raw = re.findall(r"[^；;。！？!?，,、]+[；;。！？!?，,、]*", text) or [text]
+        parts: list[str] = []
+        for seg in raw:
+            if parts and len(parts[-1]) + len(seg) <= max_chars:
+                parts[-1] += seg
+            elif len(seg) <= max_chars:
+                parts.append(seg)
+            else:
+                for i in range(0, len(seg), max_chars):
+                    parts.append(seg[i : i + max_chars])
+        total_len = sum(len(p) for p in parts) or 1
+        cur = start
+        for p in parts:
+            nxt = cur + (end - start) * (len(p) / total_len)
+            result.append(dict(start_sec=round(cur, 3), end_sec=round(nxt, 3), text=p.strip()))
+            cur = nxt
+    return result
+
+
 async def synthesize_scene_audio(text: str, output_mp3_path: str, voice: str = "zh-CN-YunxiNeural",
                                  rate: str = "+0%") -> dict:
     out = Path(output_mp3_path)
@@ -83,6 +113,7 @@ async def synthesize_scene_audio(text: str, output_mp3_path: str, voice: str = "
         for cue in cues:
             cue["end_sec"] = min(duration, cue["end_sec"])
         tmp.replace(out)
+        cues = _split_long_cues([c for c in cues if c["start_sec"] < c["end_sec"]])
         return dict(status="ready", audio_url=out.as_posix(), duration_sec=duration,
                     subtitles=[c for c in cues if c["start_sec"] < c["end_sec"]])
     except Exception:

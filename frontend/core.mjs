@@ -6,8 +6,27 @@ export function timeline(p){
   return {from,end,length:end-from}
  })
 }
-export function cue(s,t){
- return s.audio?.subtitles?.find(c=>t>=c.start_sec&&t<c.end_sec)?.text??(!s.audio?.subtitles?.length?s.narration:'')
+export function cue(s,t,maxChars=0){
+ const hit=s.audio?.subtitles?.find(c=>t>=c.start_sec&&t<c.end_sec)
+ if(!hit)return !s.audio?.subtitles?.length?s.narration:''
+ const text=hit.text||''
+ if(!maxChars||text.length<=maxChars)return text
+ const raw=text.match(/[^；;。！？!?，,、]+[；;。！？!?，,、]*/g)||[text]
+ const parts=[]
+ for(const seg of raw){
+  if(parts.length&&(parts[parts.length-1].length+seg.length)<=maxChars)parts[parts.length-1]+=seg
+  else if(seg.length<=maxChars)parts.push(seg)
+  else{for(let i=0;i<seg.length;i+=maxChars)parts.push(seg.slice(i,i+maxChars))}
+ }
+ const total=parts.reduce((a,b)=>a+b.length,0)||1
+ const span=Math.max(0.01,hit.end_sec-hit.start_sec)
+ let cur=hit.start_sec
+ for(const p of parts){
+  const end=cur+span*(p.length/total)
+  if(t<=end)return p.trim()
+  cur=end
+ }
+ return parts[parts.length-1].trim()
 }
 export function correct(q,value){
  const i=q.options?.indexOf(value)??-1

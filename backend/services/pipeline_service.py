@@ -31,7 +31,9 @@ def _update_task(
     progress_percent: int,
     current_stage: str,
     log: str | None = None,
+    estimated_remaining_sec: float | None = None,
 ) -> None:
+    now = time.time()
     state = TASK_STATUS.setdefault(
         project_id,
         {
@@ -40,18 +42,41 @@ def _update_task(
             "progress_percent": progress_percent,
             "current_stage": current_stage,
             "stage_logs": [],
+            "_started_at": now,
+            "_eta_anchor_at": now,
+            "_eta_anchor_sec": 120.0,
         },
     )
     state["status"] = status
     state["progress_percent"] = progress_percent
     state["current_stage"] = current_stage
+    if estimated_remaining_sec is not None:
+        state["_eta_anchor_at"] = now
+        state["_eta_anchor_sec"] = max(0.0, float(estimated_remaining_sec))
     if log:
         state["stage_logs"].append(log)
 
 
 def get_task_status(project_id: str) -> dict[str, Any] | None:
     if project_id in TASK_STATUS:
-        return TASK_STATUS[project_id]
+        st = TASK_STATUS[project_id]
+        now = time.time()
+        elapsed = max(0.0, now - float(st.get("_started_at", now)))
+        if st["status"] in ("ready", "partial_failed", "failed"):
+            rem = 0.0
+        else:
+            since_anchor = max(0.0, now - float(st.get("_eta_anchor_at", now)))
+            # 平滑递减，但任务未完成前保底显示 >= 5 秒，避免卡在 0 秒造成困惑
+            rem = max(5.0, float(st.get("_eta_anchor_sec", 90.0)) - since_anchor)
+        return {
+            "project_id": st["project_id"],
+            "status": st["status"],
+            "progress_percent": st["progress_percent"],
+            "current_stage": st["current_stage"],
+            "stage_logs": list(st["stage_logs"]),
+            "elapsed_sec": round(elapsed, 1),
+            "estimated_remaining_sec": round(rem, 1),
+        }
     project = load_project(project_id)
     if project is None:
         return None
@@ -62,6 +87,8 @@ def get_task_status(project_id: str) -> dict[str, Any] | None:
         "progress_percent": 100 if status in ("ready", "partial_failed") else 0,
         "current_stage": "已完成" if status in ("ready", "partial_failed") else status,
         "stage_logs": ["✓ 已加载持久化项目数据"],
+        "elapsed_sec": 0.0,
+        "estimated_remaining_sec": 0.0,
     }
 
 
@@ -73,6 +100,7 @@ def create_project_stub(req: GenerateProjectRequest) -> str:
         progress_percent=5,
         current_stage="任务已创建，准备执行知识点语义解析与分镜规划...",
         log=f"▶ 接收任务：{req.topic}（{req.subject} / {req.target_audience}）",
+        estimated_remaining_sec=130.0,
     )
     return project_id
 
@@ -93,6 +121,7 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
             status="planning",
             progress_percent=15,
             current_stage="正在解析知识点、构建符号账本与分镜脚本...",
+            estimated_remaining_sec=120.0,
         )
         t_plan = time.perf_counter()
         global_cfg = req.global_config.model_dump(exclude_none=True) if req.global_config else {}
@@ -107,51 +136,61 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
         project_data["created_at"] = project_data.get("created_at") or now_iso()
         project_data["status"] = "rendering"
         save_project(project_data)
+        manim_scenes = [s for s in project_data["scenes"] if s.get("scene_type") == "manim_animation"]
+        est_after_plan = 22.0 + len(manim_scenes) * 35.0
         _update_task(
             project_id,
             status="rendering",
             progress_percent=35,
-            current_stage="脚本与伴生资源规划完成，开始生成分镜配音与字幕...",
+            current_stage="脚本与伴生资源规划完成，正在并行生成分镜配音与字幕...",
             log=f"✓ 知识解析、符号账本与 {len(project_data['scenes'])} 个分镜脚本规划完成（{time.perf_counter() - t_plan:.1f}s）",
+            estimated_remaining_sec=est_after_plan,
         )
 
-        # 2) 为每个分镜生成 TTS 配音与精确时长
+        # 2) 并行生成全部 TTS 配音与精确时长（大幅缩短等待时间）
         voice = project_data["global_config"].get("voice", settings.default_tts_voice)
         rate = project_data["global_config"].get("speech_rate", settings.default_tts_rate)
         t_tts = time.perf_counter()
-        for scene in project_data["scenes"]:
-            sid = scene["scene_id"]
-            mp3_path = audio_dir / f"{sid}.mp3"
-            audio_res = asyncio.run(
-                tts_engine.synthesize_scene_audio(
+
+        async def _synth_all() -> None:
+            async def _one(scene: dict[str, Any]) -> None:
+                sid = scene["scene_id"]
+                mp3_path = audio_dir / f"{sid}.mp3"
+                audio_res = await tts_engine.synthesize_scene_audio(
                     text=scene["narration"],
                     output_mp3_path=str(mp3_path),
                     voice=voice,
                     rate=rate,
                 )
-            )
-            if audio_res.get("status") == "ready" and mp3_path.exists():
-                audio_res["audio_url"] = to_static_url(mp3_path, cache_bust=True)
-            else:
-                audio_res["audio_url"] = None
-            scene["audio"] = audio_res
-            if audio_res.get("duration_sec", 0) > 0:
-                scene["duration_sec"] = round(float(audio_res["duration_sec"]) + 0.8, 2)
+                if audio_res.get("status") == "ready" and mp3_path.exists():
+                    audio_res["audio_url"] = to_static_url(mp3_path, cache_bust=True)
+                else:
+                    audio_res["audio_url"] = None
+                scene["audio"] = audio_res
+                if audio_res.get("duration_sec", 0) > 0:
+                    scene["duration_sec"] = round(float(audio_res["duration_sec"]) + 0.8, 2)
+
+            await asyncio.gather(*(_one(s) for s in project_data["scenes"]))
+
+        asyncio.run(_synth_all())
         save_project(project_data)
+        est_after_tts = max(10.0, len(manim_scenes) * 35.0)
         _update_task(
             project_id,
             status="rendering",
             progress_percent=55,
             current_stage="配音与时间戳生成完成，开始渲染 Manim 核心动画分镜...",
             log=f"✓ 全部 {len(project_data['scenes'])} 个分镜配音与字幕时间戳就绪（{time.perf_counter() - t_tts:.1f}s）",
+            estimated_remaining_sec=est_after_tts,
         )
 
         # 3) 渲染 Manim 动画分镜（其余模板分镜直接标记 ready）
-        manim_scenes = [s for s in project_data["scenes"] if s.get("scene_type") == "manim_animation"]
         manim_pass_at_1 = 0
         manim_final_ok = 0
         total_retries = 0
         fallback_count = 0
+        manim_durations: list[float] = []
+        manim_done = 0
 
         for idx, scene in enumerate(project_data["scenes"]):
             sid = scene["scene_id"]
@@ -159,12 +198,15 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
                 scene["visual"]["render_status"] = "ready"
                 continue
 
-            pct = 55 + int(35 * (idx + 1) / max(len(project_data["scenes"]), 1))
+            remaining_manim = max(1, len(manim_scenes) - manim_done)
+            avg_per_manim = (sum(manim_durations) / len(manim_durations)) if manim_durations else 35.0
+            pct = 55 + int(40 * manim_done / max(len(manim_scenes), 1))
             _update_task(
                 project_id,
                 status="rendering",
                 progress_percent=pct,
-                current_stage=f"正在渲染分镜 {sid}（{scene['title']}）的 Manim 动画...",
+                current_stage=f"正在渲染分镜 {sid}（{scene['title']}）的 Manim 动画（{manim_done + 1}/{len(manim_scenes)}）...",
+                estimated_remaining_sec=remaining_manim * avg_per_manim + 3.0,
             )
             t_m = time.perf_counter()
             render_res = manim_engine.generate_and_render_manim_scene(
@@ -175,6 +217,10 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
                 existing_code=scene.get("visual", {}).get("manim_code"),
                 max_retries=settings.manim_max_retries,
             )
+            elapsed_m = time.perf_counter() - t_m
+            manim_durations.append(elapsed_m)
+            manim_done += 1
+
             video_path_str = render_res.pop("video_path", None)
             if video_path_str and Path(video_path_str).exists():
                 render_res["video_url"] = to_static_url(Path(video_path_str), cache_bust=True)
@@ -188,18 +234,20 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
                 manim_final_ok += 1
                 if retries == 0:
                     manim_pass_at_1 += 1
-                log_msg = f"✓ 分镜 {sid} Manim 渲染成功（重试 {retries} 次，耗时 {time.perf_counter() - t_m:.1f}s）"
+                log_msg = f"✓ 分镜 {sid} Manim 渲染成功（重试 {retries} 次，耗时 {elapsed_m:.1f}s）"
             else:
                 fallback_count += 1
                 log_msg = f"⚠ 分镜 {sid} 触发自动降级为概念卡片（重试 {retries} 次）"
 
             save_project(project_data)
+            rem_after = max(0, len(manim_scenes) - manim_done) * (sum(manim_durations) / len(manim_durations)) + 2.0
             _update_task(
                 project_id,
                 status="rendering",
-                progress_percent=pct,
+                progress_percent=55 + int(40 * manim_done / max(len(manim_scenes), 1)),
                 current_stage=log_msg,
                 log=log_msg,
+                estimated_remaining_sec=rem_after,
             )
 
         # 4) 汇总评测指标并收尾

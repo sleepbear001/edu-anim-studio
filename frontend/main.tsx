@@ -7,10 +7,32 @@ import {Film,MathText,type Project} from './Film'
 import {timeline,patch,api,poll,correct,storyboard} from './core.mjs'
 import './style.css'
 import {Brand,Progress,StoryStrip,Surface} from './Workspace'
-import {verdicts,nextPending,stages,renderFlags} from './flow.mjs'
+import {AssistantWidget,type AssistantSuggestion} from './AssistantWidget'
+import {verdicts,nextPending,stages,renderFlags,AUDIENCES,CUSTOM_SUBJECT,subjectGroups,resolveSubject,topicHint} from './flow.mjs'
 
-const USE_MOCK=import.meta.env.VITE_USE_MOCK!=='false'
+const USE_MOCK=import.meta.env.VITE_USE_MOCK==='true'
+const SPEEDS=[0.5,0.75,1,1.25,1.5,2]
 const tabs=['动画预览','知识卡片','随堂练习','脚本与课件','符号账本','知识解析','生成日志']
+const SCENARIOS=[
+ {value:'微课讲解',icon:'🎬',desc:'系统精讲与动态推导'},
+ {value:'课堂导入',icon:'💡',desc:'情境设问与兴趣激发'},
+ {value:'实验演示',icon:'🧪',desc:'过程拆解与现象对比'},
+ {value:'复习巩固',icon:'📝',desc:'要点梳理与随堂自测'}
+]
+const QUICK_IDEAS=[
+ {label:'定积分的几何意义',audience:'大学本科生',subject:'高等数学与线性代数',scenario:'微课讲解'},
+ {label:'二叉树的前序、中序与后序遍历',audience:'大学本科生',subject:'数据结构与算法',scenario:'微课讲解'},
+ {label:'火柴在纯氧中剧烈燃烧对比实验',audience:'初中生',subject:'化学',scenario:'实验演示'},
+ {label:'简谐振动的位移与速度相位关系',audience:'高中生',subject:'物理',scenario:'微课讲解'}
+]
+const PIPELINE_STEPS=[
+ {no:'01',title:'知识解析',desc:'语义拆解与教学目标'},
+ {no:'02',title:'符号账本',desc:'跨分镜符号色标一致'},
+ {no:'03',title:'并行配音',desc:'语音与句级字幕对齐'},
+ {no:'04',title:'动画渲染',desc:'Manim 自修复与兜底'},
+ {no:'05',title:'资源复用',desc:'视频卡片习题多端导出'}
+]
+type PresetItem={project_id:string,topic:string,subject?:string,target_audience?:string,duration_sec?:number,scene_count?:number,status?:string}
 function download(name:string,content:string){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}))
@@ -28,16 +50,19 @@ function Studio(){
  const [p,set]=useState<Project>(demo),[original,save]=useState<Project>(demo)
  const [n,select]=useState(0),[tab,view]=useState(0),[live,connect]=useState(false)
  const [busy,lock]=useState(false),[msg,tell]=useState('示例已加载 · 本地示意动画，无配音')
- const [logs,log]=useState<string[]>([]),[presets,list]=useState<Pick<Project,'project_id'|'topic'>[]>([])
- const [topic,input]=useState(''),[subject,choose]=useState(demo.subject)
- 
+ const [logs,log]=useState<string[]>([]),[presets,list]=useState<PresetItem[]>([])
+ const [backendReady,setBackendReady]=useState(false)
+ const [topic,input]=useState(''),[audience,target]=useState('大学本科生')
+ const [subject,choose]=useState(demo.subject),[customSubject,setCustomSubject]=useState('')
+ const activeSubject=subject===CUSTOM_SUBJECT?customSubject.trim():subject
  const [job,mode]=useState('audio')
+ const [speed,setSpeed]=useState(1)
  const player=useRef<PlayerRef>(null)
  const s=p.scenes[n],c=p.global_config,times=timeline(p),frames=times.at(-1).end
  const [page,show]=useState('home')
  const [online,network]=useState(!USE_MOCK)
- const [audience,target]=useState('大学本科生'),[scenario,sceneMode]=useState('微课讲解')
- const [progress,report]=useState({percent:0,stage:'准备中',simulation:false,failed:''})
+ const [scenario,sceneMode]=useState('微课讲解')
+ const [progress,report]=useState<{percent:number,stage:string,simulation:boolean,failed:string,startedAt:number,etaSec:number|null,etaUpdatedAt:number}>({percent:0,stage:'准备中',simulation:false,failed:'',startedAt:Date.now(),etaSec:null,etaUpdatedAt:Date.now()})
  const [approved,review]=useState<Set<number>>(new Set())
  const [started,start]=useState(false)
  const [draft,hasDraft]=useState(()=>!!localStorage.getItem('edu-review-v1'))
@@ -63,20 +88,21 @@ function Studio(){
  }
  async function generate(simulation:boolean){
   if(started&&!replace())return
-  const base={percent:0,stage:'准备中',failed:'',simulation}
+  const t0=Date.now()
+  const base={percent:0,stage:'准备中',failed:'',simulation,startedAt:t0,etaSec:simulation?3:120,etaUpdatedAt:t0}
   report(base);log([]);show('progress')
   try{
    if(simulation){
     for(let i=0;i<stages.length;i++){
-     report({...base,percent:[6,22,41,62,91][i],stage:stages[i]})
+     report({...base,percent:[6,22,41,62,91][i],stage:stages[i],etaSec:Math.max(1,Math.round((stages.length-i)*0.6)),etaUpdatedAt:Date.now()})
      log(old=>[...old,'示例 · '+stages[i]])
      await new Promise(done=>setTimeout(done,600))
     }
     open(demo,false)
    }else{
-    const result=await api('projects/generate','POST',{topic:topic.trim(),subject,target_audience:audience.trim(),teaching_scenario:scenario,global_config:{theme:c.theme,voice:c.voice,speech_rate:c.speech_rate}})
+    const result=await api('projects/generate','POST',{topic:topic.trim(),subject:activeSubject,target_audience:audience.trim(),teaching_scenario:scenario,global_config:{theme:c.theme,voice:c.voice,speech_rate:c.speech_rate}})
     const data=await poll(result.project_id,(v:any)=>{
-     report({...base,percent:Math.max(0,Math.min(100,v.progress_percent||0)),stage:v.current_stage})
+     report({...base,percent:Math.max(0,Math.min(100,v.progress_percent||0)),stage:v.current_stage,etaSec:typeof v.estimated_remaining_sec==='number'?v.estimated_remaining_sec:null,etaUpdatedAt:Date.now()})
      log(v.stage_logs||[])
     })
     open(data,true)
@@ -102,13 +128,13 @@ function Studio(){
  function go(i:number,f=times[i].from){
   select(i);view(0);player.current?.pause();player.current?.seekTo(f)
  }
+ function checkBackend(){
+  inform('正在连接后端…')
+  api('presets').then(r=>{list(r.items||[]);setBackendReady(true);inform('AI 引擎在线 · 已加载 '+(r.items?.length||0)+' 套预置精品课程')}).catch(()=>{setBackendReady(false);inform('暂未连接到后端服务，请确认 8000 端口已启动')})
+ }
  useEffect(()=>{
-  let active=true
-  if(online){
-   inform('正在连接后端…')
-   api('presets').then(r=>{if(active){list(r.items);inform('已连接后端服务')}}).catch(()=>{if(active)inform('暂时无法连接后端，请检查 8000 端口')})
-  }else inform('')
-  return ()=>{active=false}
+  if(online)checkBackend()
+  else{setBackendReady(false);inform('')}
  },[online])
  useEffect(()=>{
   const fn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=true}}
@@ -148,30 +174,116 @@ function Studio(){
  }
  const replace=()=>!dirty||confirm('切换后将丢弃未保存的编辑，继续吗？')
  const r=p.resources
- const cases=<select aria-label="打开案例" value="" onChange={e=>{
+ function applySuggestion(sug:AssistantSuggestion){
+  const aud=AUDIENCES.includes(sug.target_audience)?sug.target_audience:'大学本科生'
+  const allSubj=subjectGroups(aud).flatMap(g=>g.items)
+  input(sug.topic)
+  target(aud)
+  if(allSubj.includes(sug.subject)){
+   choose(sug.subject);setCustomSubject('')
+  }else{
+   choose(CUSTOM_SUBJECT);setCustomSubject(sug.subject)
+  }
+  sceneMode(sug.teaching_scenario||'微课讲解')
+  inform('✨ 已将 AI 教研小助手推荐方案填入表单，可直接点击生成！')
+ }
+ const cases=<select aria-label="打开预置案例" value="" onChange={e=>{
    const id=e.target.value
    if(!id||!replace())return
-   log([]);if(id==='local')open(demo,false);else run(async()=>open(await api('projects/'+encodeURIComponent(id)),true))
-  }}><option value="">打开案例</option><option value="local">本地 · 梯度下降</option>{online&&presets.map(v=><option key={v.project_id} value={v.project_id}>{v.topic}</option>)}</select>
+   log([]);run(async()=>open(await api('projects/'+encodeURIComponent(id)),true))
+  }}><option value="">切换精品课程</option>{presets.map(v=><option key={v.project_id} value={v.project_id}>{v.topic}</option>)}</select>
  if(page==='progress')return <><header><Brand/><small>02　/　生成进度</small></header><Progress {...progress} logs={logs} topic={progress.simulation?demo.topic:topic} back={()=>show('home')}/></>
  if(page==='home')return <fieldset disabled={busy} className="home">
- <header><Brand/><div className="spacer"/>{started&&<button onClick={()=>show('review')}>返回审阅</button>}{cases}</header>
- <div className="landing"><div className="intro"><b>01　创作课程　 /　 02　生成动画　 /　 03　教师审阅</b>
- <h1>今天想讲解什么？</h1><p>从一个知识点开始，生成教学分镜、讲解词与随堂练习。</p></div>
- <div className="startgrid"><form className="panel" onSubmit={e=>{e.preventDefault();if(online&&topic.trim()&&audience.trim())generate(false)}}>
- <div className="row"><h3>新建课程</h3><label><input type="checkbox" checked={online} onChange={e=>network(e.target.checked)}/> 使用后端服务</label></div>
- <label>知识点<textarea required rows={3} placeholder="例如：快速排序的分治思想与分区过程" value={topic} onChange={e=>input(e.target.value)}/></label>
- <div className="pair"><label>学科<input list="subjects" required value={subject} onChange={e=>choose(e.target.value)}/><datalist id="subjects">{[demo.subject,'数据结构与算法','高等数学','大学物理'].map(x=><option key={x}>{x}</option>)}</datalist></label>
- <label>教学对象<input required value={audience} onChange={e=>target(e.target.value)}/></label></div>
- <label>教学场景<select value={scenario} onChange={e=>sceneMode(e.target.value)}>{['微课讲解','课堂导入','实验演示','复习巩固'].map(x=><option key={x}>{x}</option>)}</select></label>
- <button className="cta wide" disabled={!online||!topic.trim()||!audience.trim()||!subject.trim()}>✦　一键生成课程</button>
- <small>{online?notice||'将请求本机 8000 端口的课程服务':'自定义生成需要后端。可先体验右侧示例。'}</small></form>
- <div className="panel sample"><div className="poster"><Surface/><span>示例课程　/　机器学习</span></div>
- <h3>{demo.topic}</h3><small>{demo.scenes.length} 幕 · {demo.scenes.reduce((a,v)=>a+v.duration_sec,0)} 秒 · 本地演示，无配音</small>
- <button className="cta wide" onClick={()=>generate(true)}>体验示例流程　→</button>
- <button className="wide" onClick={()=>{if(replace()){log([]);open(demo,false)}}}>直接审阅示例</button>
- {draft&&<button className="wide" onClick={()=>replace()&&restore()}>恢复本机草稿</button>}</div></div>
- <small role="status">{busy||msg.startsWith('未完成')?msg:notice}</small></div></fieldset>
+ <header className="homeHeader"><Brand/><span className="headerSub">AI 教学动画与课程资源生成系统</span><div className="spacer"/>
+ <button type="button" className={'connPill '+(backendReady?'ok':'off')} onClick={()=>{if(!online)network(true);else checkBackend()}}>
+  <i/>{backendReady?'AI 引擎在线':'未连接后端 · 点击重连'}
+ </button>
+ {started&&<button type="button" onClick={()=>show('review')}>返回审阅</button>}
+ {presets.length>0&&cases}
+ </header>
+ <div className="landing">
+  <div className="hero">
+   <span className="heroBadge">✦ LLM2Manim 教学法驱动 · Manim + Remotion 双引擎</span>
+   <h1>让抽象知识，一键化作 <span className="gradText">可交互教学动画</span></h1>
+   <p>输入课程知识点或实验任务，自动完成教学目标拆解、符号账本构建、配音动画渲染与全套课件资源生成</p>
+  </div>
+
+  <form className="panel creatorCard" onSubmit={e=>{e.preventDefault();if(backendReady&&topic.trim()&&audience.trim()&&activeSubject)generate(false)}}>
+   <div className="cardHead">
+    <div><h3>开始创作新课程</h3><small>支持 K12 全学科与高校工/理/文/医/经管各专业知识点及实验演示</small></div>
+    {draft&&<button type="button" className="ghostBtn" onClick={()=>replace()&&restore()}>恢复本机草稿</button>}
+   </div>
+
+   <label className="fieldBlock"><span className="fieldLabel">知识点或实验任务</span>
+    <textarea required rows={3} placeholder={topicHint(audience)} value={topic} onChange={e=>input(e.target.value)}/>
+   </label>
+
+   <div className="quickBar">
+    <span>灵感快填：</span>
+    {QUICK_IDEAS.map(item=><button key={item.label} type="button" className="quickChip" onClick={()=>{input(item.label);target(item.audience);choose(item.subject);sceneMode(item.scenario)}}>{item.label}</button>)}
+   </div>
+
+   <div className="pair fieldGrid">
+    <label><span className="fieldLabel">教学对象</span>
+     <select value={audience} onChange={e=>{const next=e.target.value;target(next);if(subject!==CUSTOM_SUBJECT)choose(resolveSubject(next,subject))}}>
+      {AUDIENCES.map(x=><option key={x} value={x}>{x}</option>)}
+     </select>
+    </label>
+    <label><span className="fieldLabel">所属学科</span>
+     <select value={subject} onChange={e=>choose(e.target.value)}>
+      {subjectGroups(audience).map(g=><optgroup key={g.group} label={g.group}>{g.items.map(x=><option key={x} value={x}>{x}</option>)}</optgroup>)}
+      <option value={CUSTOM_SUBJECT}>自定义学科…</option>
+     </select>
+    </label>
+   </div>
+   {subject===CUSTOM_SUBJECT&&<label className="fieldBlock"><span className="fieldLabel">自定义学科名称</span>
+    <input required placeholder="例如：机器人学基础 / 中医内科学" value={customSubject} onChange={e=>setCustomSubject(e.target.value)}/>
+   </label>}
+
+   <div className="fieldBlock">
+    <span className="fieldLabel">教学场景</span>
+    <div className="scenarioGrid">
+     {SCENARIOS.map(item=><button key={item.value} type="button" className={'scenarioBtn '+(scenario===item.value?'selected':'')} onClick={()=>sceneMode(item.value)}>
+      <b>{item.icon} {item.value}</b><small>{item.desc}</small>
+     </button>)}
+    </div>
+   </div>
+
+   <div className="submitRow">
+    <button className="cta heroCta" disabled={!backendReady||!topic.trim()||!audience.trim()||!activeSubject}>✦　立即生成教学动画与全套课程资源</button>
+    <small role="status">{busy||msg.startsWith('未完成')?msg:notice}</small>
+   </div>
+  </form>
+
+  {presets.length>0&&<div className="presetSection">
+   <div className="sectionHead">
+    <div><h3>精品示范课程 · 一键秒开</h3><small>已预渲染真实中文配音、同步字幕、Manim 动画与交互习题，支持直接进入审阅与二次编辑</small></div>
+   </div>
+   <div className="presetGrid">
+    {presets.map((item,idx)=><button key={item.project_id} type="button" className="presetCard" onClick={()=>{if(!replace())return;log([]);run(async()=>open(await api('projects/'+encodeURIComponent(item.project_id)),true))}}>
+     <div className={'presetAccent a'+(idx%2)}>
+      <span>{item.subject||'STEM 示范课'}</span>
+      <em>{item.target_audience||'大学本科生'}</em>
+     </div>
+     <h4>{item.topic}</h4>
+     <div className="presetMeta">
+      <span>🎞 {item.scene_count||5} 个分镜</span>
+      <span>⏱ {Math.round(item.duration_sec||60)} 秒</span>
+      <span>🔊 真实配音 + 动画</span>
+     </div>
+     <div className="presetFoot">进入工作台播放与审阅 →</div>
+    </button>)}
+   </div>
+  </div>}
+
+  <div className="pipelineStrip">
+   {PIPELINE_STEPS.map(st=><div key={st.no} className="pipeItem">
+    <b>{st.no}</b><div><strong>{st.title}</strong><small>{st.desc}</small></div>
+   </div>)}
+  </div>
+ </div>
+ <AssistantWidget audience={audience} subject={activeSubject} backendReady={backendReady} onApply={applySuggestion}/>
+ </fieldset>
  return <fieldset disabled={busy} className="studio">
  <header><Brand/><b className="topic" title={p.topic}>{p.topic}</b>
  <small className="statusTag">{live?'在线项目':'本地示例'}</small>{cases}
@@ -184,7 +296,19 @@ function Studio(){
  }}><option value="">导出 ↓</option><option value="json">工程 JSON</option><option value="storyboard_md">分镜 MD</option><option disabled={!live} value="courseware_html">HTML 课件{!live?'（需后端）':''}</option><option disabled={!live} value="mp4">MP4 视频{!live?'（需后端）':''}</option></select></header>
  <main><section>
  <nav>{tabs.map((v,i)=><button key={v} className={i===tab?'chosen':''} onClick={()=>{player.current?.pause();view(i)}}>{v}</button>)}</nav>
- <div hidden={tab!==0} className="viewer"><div className="screen"><Player key={p.project_id+String(live)} ref={player} component={Film} inputProps={{p,live}} controls style={{width:'100%',maxWidth:'calc(100cqh * '+c.width/c.height+')',borderRadius:10,overflow:'hidden'}} compositionWidth={c.width} compositionHeight={c.height} fps={c.fps} durationInFrames={frames}/></div>
+ <div hidden={tab!==0} className="viewer">
+  <div className="screen"><Player key={p.project_id+String(live)} ref={player} component={Film} inputProps={{p,live}} playbackRate={speed} controls style={{width:'100%',maxWidth:'calc(100cqh * '+c.width/c.height+')',borderRadius:10,overflow:'hidden'}} compositionWidth={c.width} compositionHeight={c.height} fps={c.fps} durationInFrames={frames}/></div>
+  <div className="playerBar">
+   <div className="speedGroup" role="group" aria-label="播放倍速">
+    <span>⚡ 倍速</span>
+    {SPEEDS.map(v=><button key={v} type="button" className={speed===v?'chosen':''} onClick={()=>setSpeed(v)}>{v===1?'1.0×':v+'×'}</button>)}
+   </div>
+   <div className="stepNav">
+    <button type="button" disabled={n<=0} onClick={()=>go(n-1)}>‹ 上一幕</button>
+    <small>第 {n+1} / {p.scenes.length} 幕</small>
+    <button type="button" disabled={n>=p.scenes.length-1} onClick={()=>go(n+1)}>下一幕 ›</button>
+   </div>
+  </div>
  </div>
  {tab===4&&<article><h3>符号账本</h3>{p.symbol_ledger?.map(v=><div className="symbol" key={v.symbol_id}><span style={{color:v.color_hex}}><MathText value={v.latex}/></span><b>{v.name}</b><span>{v.meaning}</span></div>)}</article>}
  {tab===5&&<article><h3>知识解析</h3>{p.knowledge_analysis?.summary}<h3>学习目标</h3>{p.knowledge_analysis?.learning_objectives?.map(v=><p key={v}>{v}</p>)}</article>}
