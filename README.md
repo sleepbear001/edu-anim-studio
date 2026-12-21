@@ -68,25 +68,42 @@ git push -u origin feat/ai-manim-engine
 
 ---
 
-## 四、统一后端快速启动（负责人已就绪）
+## 四、三合一完整系统快速启动（已联调验证）
 
-后端骨架已完整实现 8 个 REST API、预置案例自动加载、离线交互 HTML 课件导出，并自带可联调占位引擎（队友 1 合入真实引擎前即可直接供前端调通）：
+本仓库 `main` 分支已完成 **统一后端 + AI/Manim 渲染引擎 + React/Remotion 工作台** 全链路合并，并预置了 **《梯度下降》** 和 **《快速排序》** 两套带真实配音与 Manim 动画的秒开案例（无 API Key 也可直接演示；填入 `.env` 的 `LLM_API_KEY` 后可实时生成任意新知识点）。
 
-```bash
-# 1. 创建并激活虚拟环境（Windows PowerShell）
+### 1. 启动后端（端口 `8000`）
+```powershell
+# 首次运行需安装依赖
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 
-# 2. 安装依赖
-pip install -r backend/requirements.txt
+# 启动 FastAPI 服务（Swagger 文档: http://localhost:8000/docs）
+.\.venv\Scripts\uvicorn.exe backend.main:app --reload --port 8000
+```
 
-# 3. 启动 FastAPI 统一后端（自动重载）
-uvicorn backend.main:app --reload --port 8000
+### 2. 启动前端工作台（端口 `5173`）
+另开一个终端窗口：
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+打开浏览器访问 `http://localhost:5173`，勾选首页 **“使用后端服务”**，即可一键秒开预置精品案例或输入知识点实时生成、二次编辑与导出（MP4 / 交互 HTML 课件 / Markdown 脚本 / JSON）。
 
-# 4. 打开交互式 Swagger API 文档测试所有接口
-# 浏览器访问: http://localhost:8000/docs
+### 3. 全量自动化测试与预置案例重建
+```powershell
+# 后端引擎单元测试（6项）
+.\.venv\Scripts\python.exe -m unittest backend.engine.test_engine -v
 
-# 5. 运行全接口冒烟测试
-python backend/tests/test_api.py
+# 后端 8 接口全链路集成测试（含真实配音、Manim 渲染与 MP4 导出）
+.\.venv\Scripts\python.exe backend/tests/test_api.py
+
+# 前端单元测试（14项）与构建
+npm --prefix frontend test
+npm --prefix frontend run build
+
+# 重新生成答辩预置案例
+.\.venv\Scripts\python.exe backend/scripts/build_presets.py
 ```
 

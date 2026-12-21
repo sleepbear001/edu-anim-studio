@@ -67,19 +67,22 @@ def run_smoke_tests() -> None:
         assert r.status_code == 200
         assert r.json()["data"]["narration"] == "这是教师在工作台修改后的全新讲解词。"
 
-        # 7. 单分镜局部重渲染
+        # 7. 单分镜局部重渲染（验证真实配音与防缓存时间戳 URL）
         r = client.post(
             f"/api/projects/{new_id}/scenes/{first_scene_id}/rerender",
             json={"regenerate_audio": True, "regenerate_manim_code": False, "rerender_video": True},
         )
         assert r.status_code == 200 and r.json()["code"] == 0
-        assert r.json()["data"]["audio"]["status"] == "ready"
+        rerendered = r.json()["data"]
+        assert rerendered["audio"]["status"] == "ready"
+        assert "?v=" in (rerendered["audio"]["audio_url"] or "")
 
-        # 8. 多形态资源导出（courseware_html + storyboard_md + json）
-        for fmt in ("courseware_html", "storyboard_md", "json"):
+        # 8. 多形态资源导出（courseware_html + storyboard_md + json + mp4）
+        for fmt in ("courseware_html", "storyboard_md", "json", "mp4"):
             r = client.post(f"/api/projects/{new_id}/export", json={"format": fmt})
-            assert r.status_code == 200 and r.json()["code"] == 0
+            assert r.status_code == 200 and r.json()["code"] == 0, f"导出 {fmt} 失败: {r.text}"
             dl_url = r.json()["data"]["download_url"]
+            assert r.json()["data"]["file_size_bytes"] > 0, f"导出 {fmt} 文件为空"
             static_resp = client.get(dl_url)
             assert static_resp.status_code == 200, f"静态资源不可访问: {dl_url}"
 

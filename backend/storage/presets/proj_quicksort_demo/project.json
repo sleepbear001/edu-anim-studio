@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "proj_quicksort_demo",
+  "status": "ready",
+  "topic": "快速排序的分治思想与分区过程",
+  "subject": "数据结构与算法",
+  "target_audience": "大学本科生",
+  "teaching_scenario": "微课讲解",
+  "global_config": {
+    "fps": 30,
+    "width": 1280,
+    "height": 720,
+    "theme": "dark_academic",
+    "primary_color": "#38BDF8",
+    "accent_color": "#F59E0B",
+    "voice": "zh-CN-YunxiNeural",
+    "speech_rate": "+0%",
+    "show_subtitles": true
+  },
+  "is_preset": true,
+  "knowledge_analysis": {
+    "summary": "快速排序用基准划分序列，再递归处理子区间。",
+    "learning_objectives": [
+      "手算一轮分区",
+      "解释递归终止条件",
+      "判断最坏情况"
+    ],
+    "prerequisites": [
+      "数组",
+      "递归"
+    ],
+    "key_difficulties": [
+      "分区后两侧未必有序"
+    ]
+  },
+  "symbol_ledger": [
+    {
+      "symbol_id": "pivot",
+      "name": "基准值",
+      "latex": "p",
+      "meaning": "本轮用于比较的元素",
+      "color_hex": "#F59E0B"
+    }
+  ],
+  "scenes": [
+    {
+      "title": "选一个数，拆成两个小问题",
+      "narration": "把八、三、五、一、七排成升序。如果先选出五，能不能一次确定它最终的位置？",
+      "visual_description": "展示8    3    5    1    7，从基准值开始理解分治",
+      "scene_type": "title_card",
+      "symbols_used": [
+        "pivot"
+      ],
+      "visual": {
+        "render_status": "ready",
+        "retry_count": 0,
+        "fallback_used": false,
+        "template_props": {
+          "bullet_points": [
+            "8    3    5    1    7",
+            "从基准值开始理解分治"
+          ]
+        },
+        "video_url": null,
+        "manim_code": null,
+        "error_log": null
+      },
+      "index": 0,
+      "scene_id": "scene_01",
+      "duration_sec": 10.04,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/presets/proj_quicksort_demo/audio/scene_01.mp3",
+        "duration_sec": 9.24,
+        "subtitles": [
+          {
+            "start_sec": 0.1,
+            "end_sec": 4.6375,
+            "text": "把八、三、五、一、七排成升序。"
+          },
+          {
+            "start_sec": 4.6375,
+            "end_sec": 9.1875,
+            "text": "如果先选出五，能不能一次确定它最终的位置？"
+          }
+        ]
+      }
+    },
+    {
+      "title": "分区 · 让 5 归位",
+      "narration": "以五为基准。三和一比五小，移到左边。八和七比五大，移到右边。五已经归位，但两边还没有排好。",
+      "visual_description": "展示3   1   |   5   |   8   7，分区只保证两侧与基准的大小关系",
+      "scene_type": "manim_animation",
+      "symbols_used": [
+        "pivot"
+      ],
+      "visual": {
+        "render_status": "ready",
+        "retry_count": 0,
+        "fallback_used": false,
+        "template_props": {
+          "bullet_points": [
+            "3   1   |   5   |   8   7",
+            "分区只保证两侧与基准的大小关系"
+          ]
+        },
+        "video_url": "/static/presets/proj_quicksort_demo/video/scene_02.mp4",
+        "manim_code": "from manim import *\nclass Lesson(Scene):\n    def construct(self):\n        self.camera.background_color = \"#0B172C\"\n        duration = 11.74\n        title = Text('分区 · 让 5 归位', font=\"Microsoft YaHei\", font_size=35)\n        self.add(title.to_edge(UP))\n\n        values = [8, 3, 5, 1, 7]\n        positions = [3, 0, 2, 1, 4]\n        items = []\n        for i, n in enumerate(values):\n            color = '#F59E0B' if n == 5 else (\"#38BDF8\" if n < 5 else \"#4ADE80\")\n            box = RoundedRectangle(width=1.42, height=1.42, corner_radius=0.2, color=color, fill_opacity=0.15)\n            item = VGroup(box, Text(str(n), color=color)).move_to([(i-2)*2, 1, 0])\n            self.add(item)\n            items.append(item)\n        self.wait(duration * 0.18)\n        for i in [2,1,3,0,4]:\n            self.play(items[i].animate.move_to([(positions[i]-2)*2,-1,0]), run_time=duration*0.12)\n        self.wait(duration * 0.22)\n",
+        "error_log": null
+      },
+      "index": 1,
+      "scene_id": "scene_02",
+      "duration_sec": 11.74,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/presets/proj_quicksort_demo/audio/scene_02.mp3",
+        "duration_sec": 10.944,
+        "subtitles": [
+          {
+            "start_sec": 0.1,
+            "end_sec": 1.7,
+            "text": "以五为基准。"
+          },
+          {
+            "start_sec": 1.7,
+            "end_sec": 4.65,
+            "text": "三和一比五小，移到左边。"
+          },
+          {
+            "start_sec": 4.65,
+            "end_sec": 7.4625,
+            "text": "八和七比五大，移到右边。"
+          },
+          {
+            "start_sec": 7.4625,
+            "end_sec": 10.8875,
+            "text": "五已经归位，但两边还没有排好。"
+          }
+        ]
+      }
+    },
+    {
+      "title": "递归 · 分别整理两侧",
+      "narration": "现在只看左右两组。左边交换三和一，右边交换八和七。每个子问题只剩一个数时就不用再分了。",
+      "visual_description": "展示1   3   |   5   |   7   8，长度不超过 1 时停止",
+      "scene_type": "manim_animation",
+      "symbols_used": [
+        "pivot"
+      ],
+      "visual": {
+        "render_status": "ready",
+        "retry_count": 0,
+        "fallback_used": false,
+        "template_props": {
+          "bullet_points": [
+            "1   3   |   5   |   7   8",
+            "长度不超过 1 时停止"
+          ]
+        },
+        "video_url": "/static/presets/proj_quicksort_demo/video/scene_03.mp4",
+        "manim_code": "from manim import *\nclass Lesson(Scene):\n    def construct(self):\n        self.camera.background_color = \"#0B172C\"\n        duration = 11.05\n        title = Text('递归 · 分别整理两侧', font=\"Microsoft YaHei\", font_size=35)\n        self.add(title.to_edge(UP))\n\n        values = [3, 1, 5, 8, 7]\n        positions = [1, 0, 2, 4, 3]\n        items = []\n        for i, n in enumerate(values):\n            color = '#F59E0B' if n == 5 else (\"#38BDF8\" if n < 5 else \"#4ADE80\")\n            box = RoundedRectangle(width=1.42, height=1.42, corner_radius=0.2, color=color, fill_opacity=0.15)\n            item = VGroup(box, Text(str(n), color=color)).move_to([(i-2)*2, 1, 0])\n            self.add(item)\n            items.append(item)\n        self.wait(duration * 0.18)\n        for i in [2,1,3,0,4]:\n            self.play(items[i].animate.move_to([(positions[i]-2)*2,-1,0]), run_time=duration*0.12)\n        self.wait(duration * 0.22)\n",
+        "error_log": null
+      },
+      "index": 2,
+      "scene_id": "scene_03",
+      "duration_sec": 11.05,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/presets/proj_quicksort_demo/audio/scene_03.mp3",
+        "duration_sec": 10.248,
+        "subtitles": [
+          {
+            "start_sec": 0.1,
+            "end_sec": 2.15,
+            "text": "现在只看左右两组。"
+          },
+          {
+            "start_sec": 2.15,
+            "end_sec": 6.0625,
+            "text": "左边交换三和一，右边交换八和七。"
+          },
+          {
+            "start_sec": 6.0625,
+            "end_sec": 10.2,
+            "text": "每个子问题只剩一个数时就不用再分了。"
+          }
+        ]
+      }
+    },
+    {
+      "title": "每次都能平分吗？",
+      "narration": "如果总是选到最小值，每轮只能减少一个元素。随机选基准可以降低连续出现这种情况的概率。",
+      "visual_description": "展示均衡分区通常更快，随机选基准仍有最坏情况，想一想，有重复值时怎样做三路分区？",
+      "scene_type": "summary_card",
+      "symbols_used": [
+        "pivot"
+      ],
+      "visual": {
+        "render_status": "ready",
+        "retry_count": 0,
+        "fallback_used": false,
+        "template_props": {
+          "bullet_points": [
+            "均衡分区通常更快",
+            "随机选基准仍有最坏情况",
+            "想一想，有重复值时怎样做三路分区？"
+          ]
+        },
+        "video_url": null,
+        "manim_code": null,
+        "error_log": null
+      },
+      "index": 3,
+      "scene_id": "scene_04",
+      "duration_sec": 9.46,
+      "audio": {
+        "status": "ready",
+        "audio_url": "/static/presets/proj_quicksort_demo/audio/scene_04.mp3",
+        "duration_sec": 8.664,
+        "subtitles": [
+          {
+            "start_sec": 0.1,
+            "end_sec": 4.25,
+            "text": "如果总是选到最小值，每轮只能减少一个元素。"
+          },
+          {
+            "start_sec": 4.25,
+            "end_sec": 8.6,
+            "text": "随机选基准可以降低连续出现这种情况的概率。"
+          }
+        ]
+      }
+    }
+  ],
+  "resources": {
+    "knowledge_cards": [
+      {
+        "card_id": "card_0",
+        "tag": "分区",
+        "title": "基准值",
+        "content": "本例中，基准 5 左侧有两个更小的数，因此它排在第三位。"
+      },
+      {
+        "card_id": "card_1",
+        "tag": "递归",
+        "title": "终止条件",
+        "content": "空区间和单元素区间天然有序。"
+      },
+      {
+        "card_id": "card_2",
+        "tag": "复杂度",
+        "title": "划分平衡性",
+        "content": "随机选择基准时，对互异元素期望耗时 O(n log n)，最坏为 O(n²)。"
+      }
+    ],
+    "quizzes": [
+      {
+        "quiz_id": "quiz_0",
+        "question": "第一轮分区后，5 在第几位？",
+        "question_type": "single_choice",
+        "options": [
+          "A. 第二位",
+          "B. 第三位"
+        ],
+        "answer": "B",
+        "explanation": "本例中，基准 5 左侧有两个更小的数，因此它排在第三位。",
+        "difficulty": "基础"
+      },
+      {
+        "quiz_id": "quiz_1",
+        "question": "只有一个元素的区间还需要分区吗？",
+        "question_type": "single_choice",
+        "options": [
+          "A. 不需要",
+          "B. 需要"
+        ],
+        "answer": "A",
+        "explanation": "空区间和单元素区间天然有序。",
+        "difficulty": "进阶"
+      },
+      {
+        "quiz_id": "quiz_2",
+        "question": "随机选基准能排除最坏情况吗？",
+        "question_type": "single_choice",
+        "options": [
+          "A. 能",
+          "B. 不能"
+        ],
+        "answer": "B",
+        "explanation": "随机选择基准时，对互异元素期望耗时 O(n log n)，最坏为 O(n²)。",
+        "difficulty": "挑战"
+      }
+    ],
+    "courseware_markdown": "# 快速排序\n\n## 选一个数，拆成两个小问题\n把八、三、五、一、七排成升序。如果先选出五，能不能一次确定它最终的位置？\n\n## 分区 · 让 5 归位\n以五为基准。三和一比五小，移到左边。八和七比五大，移到右边。五已经归位，但两边还没有排好。\n\n## 递归 · 分别整理两侧\n现在只看左右两组。左边交换三和一，右边交换八和七。每个子问题只剩一个数时就不用再分了。\n\n## 每次都能平分吗？\n如果总是选到最小值，每轮只能减少一个元素。随机选基准可以降低连续出现这种情况的概率。",
+    "export_urls": {
+      "full_video_mp4": null,
+      "storyboard_md": null,
+      "courseware_html": null,
+      "package_zip": null
+    }
+  },
+  "metrics": {
+    "total_generation_sec": 105.0,
+    "manim_scene_count": 2,
+    "manim_pass_at_1_count": 2,
+    "manim_final_success_count": 2,
+    "total_repair_retries": 0,
+    "fallback_count": 0,
+    "llm_token_total": 0
+  },
+  "created_at": "2026-12-21T12:00:30+08:00",
+  "updated_at": "2026-12-21T12:02:15+08:00"
+}

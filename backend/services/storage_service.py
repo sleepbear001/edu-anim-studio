@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -70,6 +72,15 @@ def save_project(project_data: dict[str, Any], as_preset: bool = False) -> Path:
     base = PRESETS_DIR if as_preset else PROJECTS_DIR
     pdir = base / pid
     pdir.mkdir(parents=True, exist_ok=True)
+    # 首次编辑预置案例时，将原预置目录的 audio/ 与 video/ 拷贝到工作副本，避免导出 MP4 跨目录找不到未修改分镜素材
+    if not as_preset:
+        preset_dir = PRESETS_DIR / pid
+        if preset_dir.exists():
+            for sub in ("audio", "video"):
+                src_sub = preset_dir / sub
+                dst_sub = pdir / sub
+                if src_sub.is_dir() and not dst_sub.exists():
+                    shutil.copytree(src_sub, dst_sub)
     target = pdir / "project.json"
     target.write_text(json.dumps(project_data, ensure_ascii=False, indent=2), encoding="utf-8")
     return target
@@ -101,7 +112,10 @@ def list_presets() -> list[dict[str, Any]]:
     return items
 
 
-def to_static_url(file_path: Path) -> str:
+def to_static_url(file_path: Path, cache_bust: bool = False) -> str:
     """将 backend/storage 下的本地文件路径转换为前端可访问的 /static/... URL。"""
     rel = file_path.resolve().relative_to(STORAGE_DIR.resolve())
-    return "/static/" + rel.as_posix()
+    url = "/static/" + rel.as_posix()
+    if cache_bust:
+        url += f"?v={int(time.time() * 1000)}"
+    return url

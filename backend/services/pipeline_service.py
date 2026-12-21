@@ -130,8 +130,10 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
                     rate=rate,
                 )
             )
-            if mp3_path.exists():
-                audio_res["audio_url"] = to_static_url(mp3_path)
+            if audio_res.get("status") == "ready" and mp3_path.exists():
+                audio_res["audio_url"] = to_static_url(mp3_path, cache_bust=True)
+            else:
+                audio_res["audio_url"] = None
             scene["audio"] = audio_res
             if audio_res.get("duration_sec", 0) > 0:
                 scene["duration_sec"] = round(float(audio_res["duration_sec"]) + 0.8, 2)
@@ -175,9 +177,9 @@ def run_full_generation_pipeline(project_id: str, req: GenerateProjectRequest) -
             )
             video_path_str = render_res.pop("video_path", None)
             if video_path_str and Path(video_path_str).exists():
-                render_res["video_url"] = to_static_url(Path(video_path_str))
+                render_res["video_url"] = to_static_url(Path(video_path_str), cache_bust=True)
             else:
-                render_res.setdefault("video_url", None)
+                render_res["video_url"] = None
 
             scene["visual"].update(render_res)
             retries = int(render_res.get("retry_count", 0))
@@ -264,8 +266,10 @@ def rerender_single_scene(
                 rate=rate,
             )
         )
-        if mp3_path.exists():
-            audio_res["audio_url"] = to_static_url(mp3_path)
+        if audio_res.get("status") == "ready" and mp3_path.exists():
+            audio_res["audio_url"] = to_static_url(mp3_path, cache_bust=True)
+        else:
+            audio_res["audio_url"] = None
         target_scene["audio"] = audio_res
         if audio_res.get("duration_sec", 0) > 0:
             target_scene["duration_sec"] = round(float(audio_res["duration_sec"]) + 0.8, 2)
@@ -283,7 +287,9 @@ def rerender_single_scene(
         )
         video_path_str = render_res.pop("video_path", None)
         if video_path_str and Path(video_path_str).exists():
-            render_res["video_url"] = to_static_url(Path(video_path_str))
+            render_res["video_url"] = to_static_url(Path(video_path_str), cache_bust=True)
+        else:
+            render_res["video_url"] = None
         target_scene["visual"].update(render_res)
 
     save_project(project_data)
@@ -327,7 +333,7 @@ def export_project_resource(project_id: str, fmt: str) -> dict[str, Any]:
 
     return {
         "format": fmt,
-        "download_url": to_static_url(out_path),
+        "download_url": to_static_url(out_path, cache_bust=True),
         "file_size_bytes": out_path.stat().st_size if out_path.exists() else 0,
     }
 

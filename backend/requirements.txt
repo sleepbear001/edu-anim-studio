@@ -1,12 +1,15 @@
-# === 负责人：FastAPI 统一后端核心依赖 ===
+# === 统一后端 + AI/Manim 渲染引擎完整依赖 ===
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.9.0
 python-dotenv>=1.0.1
 httpx>=0.27.0
 
-# === 队友 1：AI 流水线 / TTS / Manim 引擎依赖（开发引擎时按需安装） ===
+# === AI 规划 / TTS / Manim Cairo 渲染 / FFmpeg 成片合片 ===
 openai>=1.50.0
-edge-tts>=6.1.12
+jsonschema>=4.21
+edge-tts>=7.2.3
 mutagen>=1.47.0
-# manim>=0.18.1  # 建议队友 1 在独立虚拟环境中按 Manim 官方文档安装（需配套 FFmpeg + MiKTeX/TinyTeX）
+manim==0.19.0
+imageio-ffmpeg>=0.5
+Pillow>=10

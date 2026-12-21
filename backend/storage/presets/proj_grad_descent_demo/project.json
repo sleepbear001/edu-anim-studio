@@ -1,18 +1,15 @@
 {
   "schema_version": "1.0.0",
   "project_id": "proj_grad_descent_demo",
+  "status": "ready",
   "topic": "梯度下降算法原理与几何直观",
   "subject": "人工智能与机器学习",
   "target_audience": "大学本科生",
   "teaching_scenario": "微课讲解",
-  "status": "ready",
-  "is_preset": true,
-  "created_at": "2026-12-18T10:00:00+08:00",
-  "updated_at": "2026-12-18T10:03:20+08:00",
   "global_config": {
     "fps": 30,
-    "width": 1920,
-    "height": 1080,
+    "width": 1280,
+    "height": 720,
     "theme": "dark_academic",
     "primary_color": "#38BDF8",
     "accent_color": "#F59E0B",
@@ -20,6 +17,7 @@
     "speech_rate": "+0%",
     "show_subtitles": true
   },
+  "is_preset": true,
   "knowledge_analysis": {
     "summary": "梯度下降通过沿损失函数负梯度方向按学习率迭代更新参数，使模型逐步逼近局部或全局最小值。",
     "learning_objectives": [
@@ -84,37 +82,28 @@
       "symbols_used": [
         "sym_loss"
       ],
-      "duration_sec": 11.5,
+      "duration_sec": 16.62,
       "audio": {
         "status": "ready",
-        "audio_url": "/static/mock/audio/scene_01.mp3",
-        "duration_sec": 10.8,
+        "audio_url": "/static/presets/proj_grad_descent_demo/audio/scene_01.mp3",
+        "duration_sec": 15.816,
         "subtitles": [
           {
-            "start_sec": 0.0,
-            "end_sec": 4.2,
+            "start_sec": 0.1,
+            "end_sec": 6.325,
             "text": "想象你被蒙上双眼置身于一座山谷的半山腰，如何最快走到谷底？"
           },
           {
-            "start_sec": 4.2,
-            "end_sec": 8.4,
-            "text": "在机器学习中，寻找模型最小误差的过程，正是一场寻找山谷最低点的旅程，"
-          },
-          {
-            "start_sec": 8.4,
-            "end_sec": 10.8,
-            "text": "这就是经典的梯度下降算法。"
+            "start_sec": 6.325,
+            "end_sec": 15.75,
+            "text": "在机器学习中，寻找模型最小误差的过程，正是一场寻找山谷最低点的旅程，这就是经典的梯度下降算法。"
           }
         ]
       },
       "visual": {
         "render_status": "ready",
-        "video_url": null,
-        "image_url": null,
-        "manim_code": null,
-        "fallback_used": false,
         "retry_count": 0,
-        "error_log": null,
+        "fallback_used": false,
         "template_props": {
           "subtitle": "人工智能与机器学习 · 核心优化算法微课",
           "badge_text": "AI 教学微课 · 5 分钟精讲",
@@ -124,7 +113,10 @@
             "掌握负梯度迭代更新公式",
             "对比不同学习率的收敛行为"
           ]
-        }
+        },
+        "video_url": null,
+        "manim_code": null,
+        "error_log": null
       }
     },
     {
@@ -141,51 +133,45 @@
         "sym_grad",
         "sym_lr"
       ],
-      "duration_sec": 18.0,
+      "duration_sec": 24.99,
       "audio": {
         "status": "ready",
-        "audio_url": "/static/mock/audio/scene_02.mp3",
-        "duration_sec": 17.2,
+        "audio_url": "/static/presets/proj_grad_descent_demo/audio/scene_02.mp3",
+        "duration_sec": 24.192,
         "subtitles": [
           {
-            "start_sec": 0.0,
-            "end_sec": 3.5,
-            "text": "我们用天蓝色曲线表示损失函数 L(θ)。"
+            "start_sec": 0.1,
+            "end_sec": 4.25,
+            "text": "我们用天蓝色曲线表示损失函数 L of theta。"
           },
           {
-            "start_sec": 3.5,
-            "end_sec": 7.2,
-            "text": "在当前参数点 θ 处，玫红色切线的斜率就是梯度。"
+            "start_sec": 4.25,
+            "end_sec": 9.2,
+            "text": "在当前参数点 theta 处，玫红色切线的斜率就是梯度。"
           },
           {
-            "start_sec": 7.2,
-            "end_sec": 11.8,
-            "text": "当点在谷底右侧时，斜率为正，减去正梯度让 θ 向左移动；"
+            "start_sec": 9.2,
+            "end_sec": 19.0625,
+            "text": "当点在谷底右侧时，斜率为正，减去正梯度让 theta 向左移动；在左侧时斜率为负，减去负梯度则向右移动。"
           },
           {
-            "start_sec": 11.8,
-            "end_sec": 15.0,
-            "text": "在左侧时斜率为负，减去负梯度则向右移动。"
-          },
-          {
-            "start_sec": 15.0,
-            "end_sec": 17.2,
+            "start_sec": 19.0625,
+            "end_sec": 24.125,
             "text": "因此无论在哪一侧，负梯度始终指向下坡方向。"
           }
         ]
       },
       "visual": {
         "render_status": "ready",
-        "video_url": "/static/mock/video/scene_02.mp4",
-        "image_url": null,
-        "manim_code": "from manim import *\n\nclass Scene02GradientSign(Scene):\n    def construct(self):\n        axes = Axes(x_range=[-3.5, 3.5, 1], y_range=[0, 6, 1], x_length=9, y_length=4.8)\n        curve = axes.plot(lambda x: 0.5 * x**2, color='#38BDF8', stroke_width=4)\n        formula = MathTex(r'\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)').to_edge(UP)\n        dot = Dot(axes.c2p(2.2, 0.5 * 2.2**2), color='#F59E0B', radius=0.11)\n        tangent = axes.plot(lambda x: 2.2 * (x - 2.2) + 2.42, x_range=[1.2, 3.0], color='#F43F5E')\n        self.play(Create(axes), Create(curve), Write(formula), run_time=3)\n        self.play(FadeIn(dot), Create(tangent), run_time=3)\n        self.wait(11.2)\n",
-        "fallback_used": false,
         "retry_count": 0,
-        "error_log": null,
+        "fallback_used": false,
         "template_props": {
           "subtitle": "符号与几何直觉对齐",
           "highlight_formula": "\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)"
-        }
+        },
+        "video_url": "/static/presets/proj_grad_descent_demo/video/scene_02.mp4",
+        "manim_code": "from manim import *\nclass Lesson(Scene):\n    def construct(self):\n        self.camera.background_color = \"#0B172C\"\n        duration = 24.99\n        title = Text('核心公式：为什么要沿负梯度更新？', font=\"Microsoft YaHei\", font_size=35)\n        self.add(title.to_edge(UP))\n\n        axes = Axes(x_range=[-3,3,1], y_range=[0,5,1], x_length=9, y_length=4, tips=False).shift(DOWN*0.68)\n        curve = axes.plot(lambda x: x*x/2, color='#38BDF8')\n        text = Text(\"L(θ) = θ² / 2      θ ← θ − ηθ\", font_size=30).shift(UP*2)\n        self.add(axes, text)\n        self.play(Create(curve), run_time=duration*0.12)\n        gold = '#F59E0B'\n        green = '#10B981'\n\n        for x in [2.2,-2.2]:\n            dot = Dot(axes.c2p(x,x*x/2), color=gold, radius=0.12)\n            tangent = Line(axes.c2p(x-0.7,x*x/2-0.7*x), axes.c2p(x+0.7,x*x/2+0.7*x), color='#F43F5E')\n            arrow = Arrow(axes.c2p(x,0),axes.c2p(x*0.35,0),buff=0,color=green)\n            self.play(FadeIn(dot), Create(tangent), run_time=duration*0.14)\n            self.play(GrowArrow(arrow), run_time=duration*0.12)\n            self.wait(duration*0.18)\n",
+        "error_log": null
       }
     },
     {
@@ -201,45 +187,34 @@
         "sym_loss",
         "sym_lr"
       ],
-      "duration_sec": 15.0,
+      "duration_sec": 18.42,
       "audio": {
         "status": "ready",
-        "audio_url": "/static/mock/audio/scene_03.mp3",
-        "duration_sec": 14.3,
+        "audio_url": "/static/presets/proj_grad_descent_demo/audio/scene_03.mp3",
+        "duration_sec": 17.616,
         "subtitles": [
           {
-            "start_sec": 0.0,
-            "end_sec": 3.0,
+            "start_sec": 0.1,
+            "end_sec": 2.8625,
             "text": "现在让我们观察完整的迭代过程。"
           },
           {
-            "start_sec": 3.0,
-            "end_sec": 7.6,
-            "text": "初始阶段坡度较陡，梯度绝对值大，参数迈出较大的步伐快速下降；"
-          },
-          {
-            "start_sec": 7.6,
-            "end_sec": 11.8,
-            "text": "随着动点逐渐接近谷底，切线越来越平缓，步长自动变小，"
-          },
-          {
-            "start_sec": 11.8,
-            "end_sec": 14.3,
-            "text": "最终平稳收敛到最小值点附近。"
+            "start_sec": 2.8625,
+            "end_sec": 17.5625,
+            "text": "初始阶段坡度较陡，梯度绝对值大，参数迈出较大的步伐快速下降；随着动点逐渐接近谷底，切线越来越平缓，步长自动变小，最终平稳收敛到最小值点附近。"
           }
         ]
       },
       "visual": {
         "render_status": "ready",
-        "video_url": "/static/mock/video/scene_03.mp4",
-        "image_url": null,
-        "manim_code": "from manim import *\n\nclass Scene03Iteration(Scene):\n    def construct(self):\n        axes = Axes(x_range=[-3.5, 3.5, 1], y_range=[0, 6, 1], x_length=9, y_length=4.8)\n        curve = axes.plot(lambda x: 0.5 * x**2, color='#38BDF8', stroke_width=4)\n        self.play(Create(axes), Create(curve), run_time=2)\n        theta = 2.8\n        lr = 0.35\n        dot = Dot(axes.c2p(theta, 0.5 * theta**2), color='#F59E0B', radius=0.11)\n        self.play(FadeIn(dot))\n        for _ in range(7):\n            next_theta = theta - lr * theta\n            path = Line(axes.c2p(theta, 0.5 * theta**2), axes.c2p(next_theta, 0.5 * next_theta**2), color='#10B981')\n            self.play(Create(path), dot.animate.move_to(axes.c2p(next_theta, 0.5 * next_theta**2)), run_time=1.4)\n            theta = next_theta\n        self.wait(1.5)\n",
+        "retry_count": 0,
         "fallback_used": false,
-        "retry_count": 1,
-        "error_log": null,
         "template_props": {
           "subtitle": "梯度幅值自适应缩小步长"
-        }
+        },
+        "video_url": "/static/presets/proj_grad_descent_demo/video/scene_03.mp4",
+        "manim_code": "from manim import *\nclass Lesson(Scene):\n    def construct(self):\n        self.camera.background_color = \"#0B172C\"\n        duration = 18.42\n        title = Text('动态演示：多步迭代收敛过程', font=\"Microsoft YaHei\", font_size=35)\n        self.add(title.to_edge(UP))\n\n        axes = Axes(x_range=[-3,3,1], y_range=[0,5,1], x_length=9, y_length=4, tips=False).shift(DOWN*0.68)\n        curve = axes.plot(lambda x: x*x/2, color='#38BDF8')\n        text = Text(\"L(θ) = θ² / 2      θ ← θ − ηθ\", font_size=30).shift(UP*2)\n        self.add(axes, text)\n        self.play(Create(curve), run_time=duration*0.12)\n        gold = '#F59E0B'\n        green = '#10B981'\n\n        x = 2.8\n        dot = Dot(axes.c2p(x,x*x/2), color=gold, radius=0.11)\n        self.add(dot)\n        for i in range(7):\n            y = x*0.65\n            step = Line(axes.c2p(x,x*x/2), axes.c2p(y,y*y/2), color=green)\n            label = Text(f\"η = 0.35    k = {i+1}    L = {y*y/2:.3f}\",font_size=22).shift(LEFT*3+UP*1.48)\n            self.play(Create(step), dot.animate.move_to(axes.c2p(y,y*y/2)), run_time=duration*0.09)\n            self.add(label)\n            self.wait(duration*0.03)\n            if i < 6:\n                self.remove(label)\n            x = y\n        self.wait(duration*0.04)\n",
+        "error_log": null
       }
     },
     {
@@ -254,42 +229,33 @@
         "sym_lr",
         "sym_loss"
       ],
-      "duration_sec": 17.5,
+      "duration_sec": 24.34,
       "audio": {
         "status": "ready",
-        "audio_url": "/static/mock/audio/scene_04.mp3",
-        "duration_sec": 16.8,
+        "audio_url": "/static/presets/proj_grad_descent_demo/audio/scene_04.mp3",
+        "duration_sec": 23.544,
         "subtitles": [
           {
-            "start_sec": 0.0,
-            "end_sec": 3.2,
-            "text": "学习率 η 是梯度下降中最关键的超参数。"
+            "start_sec": 0.1,
+            "end_sec": 4.575,
+            "text": "学习率 eta 是梯度下降中最关键的超参数。"
           },
           {
-            "start_sec": 3.2,
-            "end_sec": 7.2,
-            "text": "如果学习率过小，迭代像蜗牛一样挪动，训练成本极高；"
+            "start_sec": 4.575,
+            "end_sec": 17.225,
+            "text": "如果学习率过小，迭代像蜗牛一样挪动，训练成本极高；如果学习率过大，步子迈得太大会直接跨过谷底，甚至在山谷两侧剧烈震荡并导致损失发散。"
           },
           {
-            "start_sec": 7.2,
-            "end_sec": 12.6,
-            "text": "如果学习率过大，步子迈得太大会直接跨过谷底，甚至在两侧剧烈震荡发散。"
-          },
-          {
-            "start_sec": 12.6,
-            "end_sec": 16.8,
+            "start_sec": 17.225,
+            "end_sec": 23.475,
             "text": "工程中通常使用学习率衰减或 Adam 优化器来平衡速度与稳定。"
           }
         ]
       },
       "visual": {
         "render_status": "ready",
-        "video_url": null,
-        "image_url": null,
-        "manim_code": null,
-        "fallback_used": false,
         "retry_count": 0,
-        "error_log": null,
+        "fallback_used": false,
         "template_props": {
           "badge_text": "超参数调优对照",
           "subtitle": "学习率 η 对收敛轨迹的决定性影响",
@@ -299,7 +265,10 @@
             "η 适中（如 0.30）：前快后稳，高效收敛至极小值点",
             "η 过大（如 2.10）：越过极小值，左右震荡甚至梯度爆炸发散"
           ]
-        }
+        },
+        "video_url": null,
+        "manim_code": null,
+        "error_log": null
       }
     },
     {
@@ -316,37 +285,28 @@
         "sym_grad",
         "sym_lr"
       ],
-      "duration_sec": 11.0,
+      "duration_sec": 16.64,
       "audio": {
         "status": "ready",
-        "audio_url": "/static/mock/audio/scene_05.mp3",
-        "duration_sec": 10.2,
+        "audio_url": "/static/presets/proj_grad_descent_demo/audio/scene_05.mp3",
+        "duration_sec": 15.84,
         "subtitles": [
           {
-            "start_sec": 0.0,
-            "end_sec": 4.8,
-            "text": "回顾今天的内容：梯度下降用负梯度指明下降方向，用学习率控制每步跨度，"
+            "start_sec": 0.1,
+            "end_sec": 10.6625,
+            "text": "回顾今天的内容：梯度下降用负梯度指明下降方向，用学习率控制每步跨度，是深度学习反向传播参数更新的基石。"
           },
           {
-            "start_sec": 4.8,
-            "end_sec": 7.6,
-            "text": "是深度学习反向传播参数更新的基石。"
-          },
-          {
-            "start_sec": 7.6,
-            "end_sec": 10.2,
+            "start_sec": 10.6625,
+            "end_sec": 15.7875,
             "text": "请结合右侧知识点卡片与随堂习题检验掌握情况！"
           }
         ]
       },
       "visual": {
         "render_status": "ready",
-        "video_url": null,
-        "image_url": null,
-        "manim_code": null,
-        "fallback_used": false,
         "retry_count": 0,
-        "error_log": null,
+        "fallback_used": false,
         "template_props": {
           "badge_text": "知识总结 · 复习巩固",
           "subtitle": "一句话记住梯度下降：顺着最陡下坡路，步幅合适往谷底走",
@@ -356,7 +316,10 @@
             "步长：学习率 η 决定收敛速度与稳定性",
             "延伸：SGD、Momentum、Adam 均为其工程演进"
           ]
-        }
+        },
+        "video_url": null,
+        "manim_code": null,
+        "error_log": null
       }
     }
   ],
@@ -431,19 +394,21 @@
     ],
     "courseware_markdown": "# 梯度下降算法原理与几何直观\n\n## 1. 教学目标\n- 理解损失函数最小化的几何直觉\n- 掌握核心更新公式：$\\theta_{t+1} = \\theta_t - \\eta \\nabla L(\\theta_t)$\n- 辨析学习率对收敛行为的影响\n\n## 2. 符号约定（Symbol Ledger）\n| 符号 | 含义 | 视觉色标 |\n| :--- | :--- | :--- |\n| $\\theta$ | 模型参数 | `#F59E0B`（琥珀黄） |\n| $L(\\theta)$ | 损失函数 | `#38BDF8`（天蓝） |\n| $\\nabla L(\\theta)$ | 梯度向量 | `#F43F5E`（玫红） |\n| $\\eta$ | 学习率 | `#10B981`（翠绿） |\n\n## 3. 课堂互动与随堂检测\n1. 若当前点位于极小值右侧，梯度符号为正还是负？\n2. 当 Loss 震荡发散时，应如何调整学习率 $\\eta$？\n",
     "export_urls": {
-      "full_video_mp4": "/static/mock/exports/grad_descent_full.mp4",
-      "storyboard_md": "/static/mock/exports/grad_descent_storyboard.md",
-      "courseware_html": "/static/mock/exports/grad_descent_courseware.html",
+      "full_video_mp4": null,
+      "storyboard_md": null,
+      "courseware_html": null,
       "package_zip": null
     }
   },
   "metrics": {
-    "total_generation_sec": 48.6,
+    "total_generation_sec": 133.02,
     "manim_scene_count": 2,
-    "manim_pass_at_1_count": 1,
+    "manim_pass_at_1_count": 2,
     "manim_final_success_count": 2,
-    "total_repair_retries": 1,
+    "total_repair_retries": 0,
     "fallback_count": 0,
-    "llm_token_total": 6840
-  }
+    "llm_token_total": 0
+  },
+  "created_at": "2026-12-21T11:58:17+08:00",
+  "updated_at": "2026-12-21T12:00:30+08:00"
 }
