@@ -1,10 +1,3 @@
-"""【队友 1 模块 4】多形态教学资源导出器（成片 MP4 + 单文件离线交互 HTML 课件）。
-
-说明：
-- export_courseware_html 已由负责人提供完整可用的精美离线交互 HTML 课件实现（支持随堂习题自动判分与解析展开）！
-- TODO (队友 1): 补全 export_full_mp4，用 FFmpeg 或 Remotion CLI 合成完整带配音和字幕的 .mp4 成片。
-"""
-
 from __future__ import annotations
 
 import html
@@ -13,13 +6,7 @@ from pathlib import Path
 from typing import Any
 
 
-def export_full_mp4(project_data: dict[str, Any], project_dir: str, output_mp4_path: str) -> str:
-    """TODO (队友 1): 将分镜视频、音频与字幕合成为完整 MP4 成片。"""
-    _ = (project_data, project_dir, output_mp4_path)
-    raise NotImplementedError(
-        "MP4 合成引擎尚未接入（待队友 1 完成 backend/engine/composer.py 中的 export_full_mp4）。"
-        "当前可先导出 courseware_html / storyboard_md / json，或在前端 Remotion Player 中实时预览。"
-    )
+from .video import export_full_mp4
 
 
 def export_courseware_html(project_data: dict[str, Any], output_html_path: str) -> str:
@@ -62,7 +49,7 @@ def export_courseware_html(project_data: dict[str, Any], output_html_path: str) 
         </div>"""
         for s in scenes
     )
-    quizzes_json = json.dumps(quizzes, ensure_ascii=False)
+    quizzes_json = json.dumps(quizzes, ensure_ascii=False).replace("<", "\\u003c")
 
     doc = f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -134,16 +121,24 @@ const box = document.getElementById('quiz-box');
 quizzes.forEach((q, idx) => {{
   const el = document.createElement('div');
   el.className = 'quiz';
-  el.innerHTML = `<div><span class="badge">${{q.difficulty}}</span> <b>Q${{idx+1}}.</b> ${{q.question}}</div>`;
+  el.textContent = `${{q.difficulty}} / Q${{idx+1}}. ${{q.question}}`;
   const exp = document.createElement('div');
   exp.className = 'exp';
-  exp.innerHTML = `<b>正确答案：${{q.answer}}</b><br/>解析：${{q.explanation}}`;
-  (q.options || []).forEach(opt => {{
+  exp.textContent = `正确答案: ${{q.answer}}    解析: ${{q.explanation}}`;
+  el.appendChild(document.createElement('br'));
+  if (!q.options.length) {{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = '查看参考答案';
+    btn.onclick = () => exp.style.display = 'block';
+    el.appendChild(btn);
+  }}
+  (q.options || []).forEach((opt, i) => {{
     const btn = document.createElement('button');
     btn.className = 'opt';
     btn.textContent = opt;
     btn.onclick = () => {{
-      const chosen = opt.trim().startsWith(q.answer) || opt.trim() === q.answer;
+      const chosen = String.fromCharCode(65+i) === q.answer || opt.trim() === q.answer;
       btn.classList.add(chosen ? 'correct' : 'wrong');
       exp.style.display = 'block';
     }};

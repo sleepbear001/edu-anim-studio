@@ -15,4 +15,4 @@ def get_openai_client():
 
     if not has_llm_key():
         raise RuntimeError("未检测到有效 LLM_API_KEY，请先复制 .env.example 为 .env 并填入密钥。")
-    return OpenAI(api_key=settings.llm_api_key, base_url=settings.llm_base_url)
+    return OpenAI(api_key=settings.llm_api_key, base_url=settings.llm_base_url, timeout=90, max_retries=1)
